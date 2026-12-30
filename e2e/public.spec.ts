@@ -9,6 +9,42 @@ test("mega-menu : une offre est accessible au clavier et à la souris", async ({
   await expect(page.locator("h1")).toHaveCount(1);
 });
 
+test("mega-menu : un clic juste après l'ouverture au survol ne le referme pas", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const button = page.getByTestId("button-nav-offres");
+  // Le clic part de la page, à l'instant de l'ouverture : le résultat ne dépend pas de la charge de la machine.
+  await button.evaluate((el: HTMLElement) => {
+    const observer = new MutationObserver(() => { observer.disconnect(); el.click(); el.dataset.clicked = "oui"; });
+    observer.observe(el, { attributes: true, attributeFilter: ["aria-expanded"] });
+  });
+  await button.hover();
+  await expect(button).toHaveAttribute("data-clicked", "oui");
+  await page.waitForTimeout(300);
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(700);
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+test("mega-menu : utilisable au clavier, fermé par Échap ou un vrai défilement", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const button = page.getByTestId("button-nav-offres");
+  const expanded = (v: string) => expect(button).toHaveAttribute("aria-expanded", v);
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expanded("true");
+  await page.evaluate(() => window.scrollBy(0, 20));
+  await page.waitForTimeout(200);
+  await expanded("true");
+  await page.keyboard.press("Escape");
+  await expanded("false");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expanded("true");
+  await page.evaluate(() => window.scrollBy(0, 400));
+  await expanded("false");
+});
+
 test("mega-menu Technologies : entièrement visible sur un écran de 1280 × 720", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/", { waitUntil: "networkidle" });

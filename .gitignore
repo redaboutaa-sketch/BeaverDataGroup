@@ -53,3 +53,20 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Secrets et données d'exploitation
+.env
+.env.*
+!.env.example
+ACCES.txt
+/runtime/
+/secrets/
+/backups/
+*.pem
+*.key
+*.dump
+*.age
+
+# Tests navigateur
+/test-results/
+/playwright-report/

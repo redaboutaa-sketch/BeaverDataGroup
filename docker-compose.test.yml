@@ -1,0 +1,22 @@
+# Pile de validation (CI et essais locaux) : 127.0.0.1 seulement, e-mails captés par Mailpit, rien ne sort.
+services:
+  beaverdatagroup-api:
+    environment:
+      SMTP_HOST: beaverdatagroup-mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_ALLOW_PLAINTEXT: "true"
+      SMTP_USER: test
+      SMTP_PASSWORD: test
+      SMTP_FROM: contact@example.com
+      CONTACT_EMAIL: contact@example.com
+      ADMIN_EMAIL: interne@example.com
+  beaverdatagroup-web:
+    ports: ["127.0.0.1:${BDG_TEST_PORT:-18700}:3000"]
+  beaverdatagroup-mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: ${BDG_STACK:?}-mailpit
+    networks: [app]
+    ports: ["127.0.0.1:${BDG_TEST_MAIL_PORT:-18701}:8025"]
+    environment: { MP_SMTP_AUTH_ACCEPT_ANY: "1", MP_SMTP_AUTH_ALLOW_INSECURE: "1" }
+    mem_limit: 128m

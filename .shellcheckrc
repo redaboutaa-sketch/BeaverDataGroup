@@ -1,0 +1,2 @@
+# SC1091 : lib.sh est suivi par -x. SC2015 : « test && ok || ko » est voulu dans healthcheck.sh.
+disable=SC1091,SC2015

@@ -1,0 +1,10 @@
+[Unit]
+Description=Essai de restauration hebdomadaire Beaver Data Group
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

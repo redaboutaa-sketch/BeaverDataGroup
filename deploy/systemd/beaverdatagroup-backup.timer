@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde quotidienne Beaver Data Group
+
+[Timer]
+OnCalendar=*-*-* 01:30:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

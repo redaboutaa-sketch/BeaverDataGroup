@@ -1,0 +1,14 @@
+[Unit]
+Description=Sauvegarde quotidienne Beaver Data Group
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/beaverdatagroup/scripts/backup.sh
+ExecStartPost=/opt/beaverdatagroup/scripts/backup-offsite.sh --si-configure
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1800
+SyslogIdentifier=beaverdatagroup-backup

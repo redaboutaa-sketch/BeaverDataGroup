@@ -5,17 +5,20 @@ import {
   getGetAdminContentQueryKey, getGetAdminSettingsQueryKey, getGetLeadQueryKey,
   getListAdminContentQueryKey, getListAdminUsersQueryKey, getListLeadsQueryKey, useAddAdminUser, useAddLeadNote, useCreateContent, useDeleteContent, useDeleteLead,
   useGetAdminContent, useGetAdminSettings, useGetAdminStats, useGetLead, useListAdminContent,
-  useListAdminUsers, useListAudit, useListLeads, useRemoveAdminUser, useTestSmtp,
+  useListAdminUsers, useListAudit, useListLeads, useRemoveAdminUser, useResetAdminUserPassword, useTestSmtp,
   useUpdateContent, useUpdateLead, useUpdateSettings,
-  type AdminMe, type ContentInput, type ContentItem, type KeyFigure, type LegalInfo, type SettingsInput,
+  type AdminMe, type AdminUser, type ContentInput, type ContentItem, type KeyFigure, type LegalInfo, type SettingsInput,
 } from '@workspace/api-client-react';
 import {
   Activity, ArrowLeft, BookOpen, ChevronDown, ChevronUp, CircleHelp,
-  LayoutDashboard, LogOut, Mail, Plus, Search, Settings, Shield, Trash2, Users,
+  KeyRound, LayoutDashboard, LogOut, Mail, Plus, Search, Settings, Shield, Trash2, Users,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+
+import AccountPage from './AccountPage';
+import { Btn, Empty, Field, Loading, Notice, PageTitle, Panel, ROLE_LABELS, SelectField } from './ui';
 
 const BLUE = '#245BFF', TEAL = '#00C9B7';
 const statuses: Record<string, string> = {
@@ -38,49 +41,26 @@ const typeSkeletons: Record<string, Record<string, unknown>> = {
   partner: { group: 'Autres technologies', solutions: [], relationship: 'maitrisee', documentation: '' },
 };
 
-function errorMessage(error: unknown) {
-  const err = error as { data?: { error?: string }; message?: string };
-  return err?.data?.error || err?.message || 'Une erreur est survenue. Réessayez.';
-}
-function Notice({ error }: { error: unknown }) {
-  return error ? <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errorMessage(error)}</div> : null;
-}
-function Loading() { return <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500" role="status">Chargement des données…</div>; }
-function Empty({ children }: { children: ReactNode }) { return <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{children}</div>; }
-function PageTitle({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight text-[#071526]">{title}</h1>{description && <p className="mt-1 text-sm text-slate-600">{description}</p>}</div>{action}</div>;
-}
-function Btn({ children, onClick, type = 'button', variant = 'primary', disabled = false }: { children: ReactNode; onClick?: () => void; type?: 'button' | 'submit'; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean }) {
-  const color = variant === 'primary' ? 'bg-[#245BFF] text-white hover:bg-[#1949d8]' : variant === 'danger' ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50' : 'border border-slate-300 bg-white text-[#17212D] hover:bg-slate-50';
-  return <button data-testid="button-action" type={type} disabled={disabled} onClick={onClick} className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${color}`}>{children}</button>;
-}
-function Field({ label, value, onChange, type = 'text', placeholder, maxLength, multiline = false }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; placeholder?: string; maxLength?: number; multiline?: boolean }) {
-  const cls = 'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#17212D] outline-none focus:border-[#245BFF] focus:ring-2 focus:ring-blue-100';
-  return <label className="block text-sm font-medium text-[#17212D]">{label}{multiline ? <textarea className={cls} rows={4} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} placeholder={placeholder} /> : <input className={cls} type={type} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} placeholder={placeholder} />}{maxLength !== undefined && <span className="mt-1 block text-right text-xs font-normal text-slate-500">{String(value).length}/{maxLength}</span>}</label>;
-}
-function SelectField({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
-  return <label className="block text-sm font-medium text-[#17212D]">{label}<select className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#245BFF] focus:ring-2 focus:ring-blue-100" value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select></label>;
-}
-function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { return <section className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${className}`}>{children}</section>; }
-
 function Shell({ me, onSignOut, children }: { me: AdminMe; onSignOut: () => void; children: ReactNode }) {
   const [location] = useLocation();
-  const admin = me.role === 'admin';
+  const owner = me.role === 'super_admin';
+  const admin = owner || me.role === 'admin';
   const items = [
     { href: '/admin', label: 'Vue d’ensemble', icon: LayoutDashboard, show: true },
-    { href: '/admin/prospects', label: 'Prospects', icon: Users, show: me.role === 'admin' || me.role === 'sales' },
-    { href: '/admin/contenus', label: 'Contenus', icon: BookOpen, show: me.role === 'admin' || me.role === 'editor' },
+    { href: '/admin/prospects', label: 'Prospects', icon: Users, show: admin },
+    { href: '/admin/contenus', label: 'Contenus', icon: BookOpen, show: true },
     { href: '/admin/parametres', label: 'Paramètres', icon: Settings, show: admin },
-    { href: '/admin/utilisateurs', label: 'Utilisateurs', icon: Shield, show: admin },
-    { href: '/admin/journal', label: 'Journal', icon: Activity, show: admin },
+    { href: '/admin/utilisateurs', label: 'Utilisateurs', icon: Shield, show: owner },
+    { href: '/admin/journal', label: 'Journal', icon: Activity, show: owner },
+    { href: '/admin/compte', label: 'Mon compte', icon: KeyRound, show: true },
   ].filter(item => item.show);
   return <div className="min-h-screen bg-[#F4F7FA] text-[#17212D] md:flex">
     <aside className="w-full shrink-0 bg-[#071526] text-white md:min-h-screen md:w-64">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-5 md:block"><Link href="/admin" className="text-lg font-bold tracking-tight text-white">BEAVER <span className="text-[#00C9B7]">DATA</span><span className="block text-[10px] font-medium tracking-[.24em] text-slate-400">BACK-OFFICE</span></Link><button aria-label="Se déconnecter" data-testid="button-sign-out" onClick={onSignOut} className="rounded p-2 text-slate-300 hover:bg-white/10 md:hidden"><LogOut size={18} /></button></div>
       <nav aria-label="Navigation principale" className="flex gap-1 overflow-x-auto px-3 py-3 md:block md:space-y-1 md:py-5">{items.map(item => { const Icon = item.icon; const active = item.href === '/admin' ? location === '/admin' : location.startsWith(item.href); return <Link key={item.href} href={item.href} className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-[#245BFF] text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}><Icon size={17} aria-hidden="true" />{item.label}</Link>; })}</nav>
-      <div className="hidden px-5 pt-6 md:block"><div className="border-t border-white/10 pt-4 text-xs text-slate-400"><div className="truncate text-sm text-white">{me.email}</div><div className="mt-1 capitalize">{me.role}</div><button data-testid="button-sign-out" onClick={onSignOut} className="mt-4 inline-flex items-center gap-2 hover:text-white"><LogOut size={15} /> Se déconnecter</button></div></div>
+      <div className="hidden px-5 pt-6 md:block"><div className="border-t border-white/10 pt-4 text-xs text-slate-400"><div className="truncate text-sm text-white">{me.email}</div><div className="mt-1">{ROLE_LABELS[me.role]}</div><button data-testid="button-sign-out" onClick={onSignOut} className="mt-4 inline-flex items-center gap-2 hover:text-white"><LogOut size={15} /> Se déconnecter</button></div></div>
     </aside>
-    <main className="min-w-0 flex-1"><div className="mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">{children}</div></main>
+    <main className="min-w-0 flex-1"><div className="mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">{!me.twoFactorEnabled && location !== '/admin/compte' && <p className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">La double authentification n’est pas active sur votre compte. <Link href="/admin/compte" className="font-semibold underline">L’activer</Link></p>}{children}</div></main>
   </div>;
 }
 
@@ -216,16 +196,22 @@ function SettingsPage() {
       <Panel className="max-w-lg"><h2 className="mb-4 font-semibold">Conservation des données</h2><Field label="Durée de conservation (mois)" type="number" value={value.retentionMonths} onChange={v => field('retentionMonths',v)} /></Panel>
       <div className="flex justify-end"><Btn type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Enregistrement…' : 'Enregistrer les paramètres'}</Btn></div>
     </form>
-    <Panel className="mt-5"><h2 className="mb-2 font-semibold">Intégration e-mail</h2><p className="text-sm text-slate-600">Configuration SMTP : <strong className={data.smtpConfigured ? 'text-emerald-700' : 'text-amber-700'}>{data.smtpConfigured ? 'configurée' : 'incomplète'}</strong></p><p className="mt-2 text-sm text-slate-600">Expéditeur : {data.emailFrom || 'Non défini'} · Destinataire des notifications : {data.notificationRecipient || 'Non défini'}</p><p className="mt-3 text-sm text-slate-600">Les valeurs SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, CONTACT_EMAIL et ADMIN_EMAIL sont configurées dans les Secrets du projet. Ne saisissez aucun mot de passe ici.</p><div className="mt-4 flex flex-wrap items-center gap-3"><Btn variant="secondary" disabled={smtp.isPending} onClick={() => smtp.mutate(undefined, { onSuccess: result => setSmtpResult(result.message) })}><Mail size={16} />{smtp.isPending ? 'Test en cours…' : 'Tester l’envoi SMTP'}</Btn>{smtpResult && <span role="status" className="text-sm text-slate-600">{smtpResult}</span>}</div></Panel>
+    <Panel className="mt-5"><h2 className="mb-2 font-semibold">Intégration e-mail</h2><p className="text-sm text-slate-600">Configuration SMTP : <strong className={data.smtpConfigured ? 'text-emerald-700' : 'text-amber-700'}>{data.smtpConfigured ? 'configurée' : 'incomplète'}</strong></p><p className="mt-2 text-sm text-slate-600">Expéditeur : {data.emailFrom || 'Non défini'} · Destinataire des notifications : {data.notificationRecipient || 'Non défini'}</p><p className="mt-3 text-sm text-slate-600">Les valeurs SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, CONTACT_EMAIL et ADMIN_EMAIL se renseignent dans le fichier .env du serveur. Ne saisissez aucun mot de passe ici. Sans messagerie, les demandes restent enregistrées et leur historique indique que l’e-mail n’est pas parti.</p><div className="mt-4 flex flex-wrap items-center gap-3"><Btn variant="secondary" disabled={smtp.isPending} onClick={() => smtp.mutate(undefined, { onSuccess: result => setSmtpResult(result.message) })}><Mail size={16} />{smtp.isPending ? 'Test en cours…' : 'Tester la connexion SMTP'}</Btn>{smtpResult && <span role="status" className="text-sm text-slate-600">{smtpResult}</span>}</div></Panel>
   </>;
 }
 
-function UsersPage() {
+function UsersPage({ me }: { me: AdminMe }) {
   const qc = useQueryClient();
   const { data, isLoading, error } = useListAdminUsers();
-  const add = useAddAdminUser(), remove = useRemoveAdminUser();
-  const [email, setEmail] = useState(''), [role, setRole] = useState('sales');
-  return <><PageTitle title="Utilisateurs" description="Accès et rôles du back-office." /><Notice error={add.error || remove.error} /><Panel className="mb-5"><form className="grid gap-3 md:grid-cols-[1fr_220px_auto]" onSubmit={e => { e.preventDefault(); add.mutate({ data: { email, role } }, { onSuccess: () => { setEmail(''); void qc.invalidateQueries({ queryKey: getListAdminUsersQueryKey() }); } }); }}><Field label="Adresse e-mail" value={email} onChange={setEmail} type="email" placeholder="nom@exemple.fr" /><SelectField label="Rôle" value={role} onChange={setRole} options={[['admin','Administrateur'],['sales','Commercial'],['editor','Éditeur']]} /><div className="self-end"><Btn type="submit" disabled={!email || add.isPending}><Plus size={16} /> Ajouter</Btn></div></form></Panel>{isLoading ? <Loading /> : error ? <Notice error={error} /> : !data?.length ? <Empty>Aucun utilisateur autorisé.</Empty> : <Panel className="overflow-x-auto p-0"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Adresse e-mail</th><th className="px-4 py-3">Rôle</th><th className="px-4 py-3">Ajouté le</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{data.map(user => <tr key={user.id}><td className="px-4 py-3 font-medium">{user.email}</td><td className="px-4 py-3 capitalize">{user.role}</td><td className="px-4 py-3">{new Date(user.createdAt).toLocaleDateString('fr-FR')}</td><td className="px-4 py-3"><Btn variant="danger" disabled={remove.isPending} onClick={() => { if (window.confirm(`Retirer l’accès à ${user.email} ?`)) remove.mutate({ id: user.id }, { onSuccess: () => { void qc.invalidateQueries({ queryKey: getListAdminUsersQueryKey() }); } }); }}><Trash2 size={14} /> Retirer</Btn></td></tr>)}</tbody></table></Panel>}</>;
+  const add = useAddAdminUser(), remove = useRemoveAdminUser(), resetPassword = useResetAdminUserPassword();
+  const [email, setEmail] = useState(''), [role, setRole] = useState('editor');
+  const [created, setCreated] = useState<AdminUser | null>(null);
+  const refresh = () => void qc.invalidateQueries({ queryKey: getListAdminUsersQueryKey() });
+  const done = (user: AdminUser) => { setCreated(user.temporaryPassword ? user : null); refresh(); };
+  return <><PageTitle title="Utilisateurs" description="Accès et rôles du back-office. Aucune inscription publique n’est possible." /><Notice error={add.error || remove.error || resetPassword.error} />
+    {created && <div role="status" className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><p>Mot de passe temporaire de <strong>{created.email}</strong>, affiché une seule fois. Transmettez-le par un canal sûr ; son changement sera exigé à la première connexion.</p><code data-testid="text-temporary-password" className="mt-2 inline-block select-all rounded bg-white px-3 py-2 text-base">{created.temporaryPassword}</code><div className="mt-3"><Btn variant="secondary" onClick={() => setCreated(null)}>J’ai noté le mot de passe</Btn></div></div>}
+    <Panel className="mb-5"><form className="grid gap-3 md:grid-cols-[1fr_220px_auto]" onSubmit={e => { e.preventDefault(); add.mutate({ data: { email, role } }, { onSuccess: user => { setEmail(''); done(user); } }); }}><Field label="Adresse e-mail" value={email} onChange={setEmail} type="email" placeholder="nom@exemple.fr" /><SelectField label="Rôle" value={role} onChange={setRole} options={Object.entries(ROLE_LABELS)} /><div className="self-end"><Btn type="submit" disabled={!email || add.isPending}><Plus size={16} /> Enregistrer</Btn></div></form><p className="mt-3 text-xs text-slate-500">Saisir l’adresse d’un compte existant change son rôle.</p></Panel>
+    {isLoading ? <Loading /> : error ? <Notice error={error} /> : !data?.length ? <Empty>Aucun utilisateur autorisé.</Empty> : <Panel className="overflow-x-auto p-0"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Adresse e-mail</th><th className="px-4 py-3">Rôle</th><th className="px-4 py-3">Double authentification</th><th className="px-4 py-3">Ajouté le</th><th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{data.map(user => <tr key={user.id}><td className="px-4 py-3 font-medium">{user.email}{user.mustChangePassword && <span className="block text-xs font-normal text-amber-700">Mot de passe temporaire</span>}</td><td className="px-4 py-3">{ROLE_LABELS[user.role] || user.role}</td><td className="px-4 py-3">{user.twoFactorEnabled ? 'Active' : 'Inactive'}</td><td className="px-4 py-3">{new Date(user.createdAt).toLocaleDateString('fr-FR')}</td><td className="px-4 py-3">{user.email === me.email ? <span className="text-slate-500">Votre compte</span> : <div className="flex flex-wrap gap-2"><Btn variant="secondary" disabled={resetPassword.isPending} onClick={() => { if (window.confirm(`Remplacer le mot de passe de ${user.email} et fermer ses sessions ?`)) resetPassword.mutate({ id: user.id }, { onSuccess: done }); }}><KeyRound size={14} /> Réinitialiser</Btn><Btn variant="danger" disabled={remove.isPending} onClick={() => { if (window.confirm(`Supprimer le compte ${user.email} ?`)) remove.mutate({ id: user.id }, { onSuccess: refresh }); }}><Trash2 size={14} /> Supprimer</Btn></div>}</td></tr>)}</tbody></table></Panel>}</>;
 }
 function AuditPage() {
   const { data, isLoading, error } = useListAudit();
@@ -233,17 +219,17 @@ function AuditPage() {
 }
 
 export default function AdminRoutes({ me, onSignOut }: { me: AdminMe; onSignOut: () => void }) {
-  const admin = me.role === 'admin';
-  const canSales = me.role === 'admin' || me.role === 'sales';
-  const canEdit = me.role === 'admin' || me.role === 'editor';
+  const owner = me.role === 'super_admin';
+  const admin = owner || me.role === 'admin';
   return <Shell me={me} onSignOut={onSignOut}><Switch>
     <Route path="/admin"><Dashboard /></Route>
-    {canSales && <Route path="/admin/prospects"><LeadList /></Route>}
-    {canSales && <Route path="/admin/prospects/:id"><LeadDetailPage admin={admin} /></Route>}
-    {canEdit && <Route path="/admin/contenus"><ContentList /></Route>}
+    {admin && <Route path="/admin/prospects"><LeadList /></Route>}
+    {admin && <Route path="/admin/prospects/:id"><LeadDetailPage admin={admin} /></Route>}
+    <Route path="/admin/contenus"><ContentList /></Route>
+    <Route path="/admin/compte"><AccountPage me={me} /></Route>
     {admin && <Route path="/admin/parametres"><SettingsPage /></Route>}
-    {admin && <Route path="/admin/utilisateurs"><UsersPage /></Route>}
-    {admin && <Route path="/admin/journal"><AuditPage /></Route>}
+    {owner && <Route path="/admin/utilisateurs"><UsersPage me={me} /></Route>}
+    {owner && <Route path="/admin/journal"><AuditPage /></Route>}
     <Route><div className="rounded-lg border border-slate-200 bg-white p-8 text-center"><CircleHelp className="mx-auto mb-3 text-[#245BFF]" /><h1 className="text-xl font-semibold">Page indisponible</h1><p className="mt-2 text-sm text-slate-600">Votre rôle ne permet pas d’accéder à cette page.</p><Link className="mt-4 inline-block font-semibold text-[#245BFF]" href="/admin">Retour à la vue d’ensemble</Link></div></Route>
   </Switch></Shell>;
 }

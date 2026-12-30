@@ -236,9 +236,20 @@ export interface LeadReceipt {
   emailSent: boolean;
 }
 
+export type AdminMeRole = typeof AdminMeRole[keyof typeof AdminMeRole];
+
+
+export const AdminMeRole = {
+  super_admin: 'super_admin',
+  admin: 'admin',
+  editor: 'editor',
+} as const;
+
 export interface AdminMe {
   email: string;
-  role: string;
+  role: AdminMeRole;
+  mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
 }
 
 export interface CountBucket {
@@ -321,9 +332,13 @@ export interface NoteInput {
 }
 
 export interface AdminUser {
-  id: number;
+  id: string;
   email: string;
   role: string;
+  twoFactorEnabled: boolean;
+  mustChangePassword: boolean;
+  /** Renvoyé une seule fois */
+  temporaryPassword?: string;
   createdAt: string;
 }
 

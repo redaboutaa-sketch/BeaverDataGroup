@@ -1,11 +1,8 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
 import helmet from "helmet";
-import { clerkMiddleware } from "@clerk/express";
-import { publishableKeyFromHost } from "@clerk/shared/keys";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
-import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
 
 const app: Express = express();
 
@@ -28,18 +25,11 @@ app.use(
     },
   }),
 );
-app.set("trust proxy", 1);
-app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
+// Deux relais devant l'API : Traefik, puis le serveur web. req.ip est donc bien l'adresse du visiteur.
+app.set("trust proxy", Number(process.env.TRUSTED_PROXY_HOPS ?? 2));
 // Same-origin only: no CORS headers are emitted.
 app.use("/api", helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
 app.use(express.json({ limit: "400kb" }));
-app.use(
-  "/api/admin",
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),
-  })),
-);
-
 app.use("/api", router);
 
 // Never leak internals or request bodies.

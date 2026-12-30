@@ -1,38 +1,30 @@
-import { clerkClient, getAuth } from "@clerk/express";
 import type { NextFunction, Request, Response } from "express";
-import { eq } from "drizzle-orm";
-import { adminUsersTable, db } from "@workspace/db";
+import { fromNodeHeaders } from "better-auth/node";
+import { auth } from "../lib/auth";
+import { PUBLIC_URL } from "../lib/env";
 import { fail } from "../lib/http";
+import { isRole, type Role } from "../lib/users";
 
-export type Role = "admin" | "sales" | "editor";
-export type AdminIdentity = { email: string; role: Role };
+export type AdminIdentity = { id: string; email: string; role: Role; mustChangePassword: boolean; twoFactorEnabled: boolean };
 
-const emailCache = new Map<string, { email: string; until: number }>();
-
-async function verifiedEmail(userId: string): Promise<string> {
-  const hit = emailCache.get(userId);
-  if (hit && hit.until > Date.now()) return hit.email;
-  const user = await clerkClient.users.getUser(userId);
-  const primary = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
-  const email = primary?.verification?.status === "verified" ? primary.emailAddress.toLowerCase() : "";
-  emailCache.set(userId, { email, until: Date.now() + 60_000 });
-  return email;
+/** La session et le rôle sont relus en base à chaque requête : une révocation est immédiate. */
+export async function currentAdmin(req: Request): Promise<AdminIdentity | null> {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  if (!session || !isRole(session.user.role)) return null;
+  const { id, email, role, mustChangePassword, twoFactorEnabled } = session.user;
+  return { id, email, role, mustChangePassword, twoFactorEnabled: Boolean(twoFactorEnabled) };
 }
 
-/**
- * The role is resolved server-side on every request: ADMIN_EMAIL is the owner,
- * other accounts must be listed in admin_users. Signing up grants nothing.
- */
 export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  const userId = getAuth(req).userId;
-  if (!userId) return fail(res, 401, "Authentification requise");
-  const email = await verifiedEmail(userId);
-  if (!email) return fail(res, 403, "Adresse e-mail non vérifiée");
-  let role: Role | undefined;
-  if (email === process.env.ADMIN_EMAIL?.trim().toLowerCase()) role = "admin";
-  else role = (await db.select().from(adminUsersTable).where(eq(adminUsersTable.email, email)))[0]?.role as Role | undefined;
-  if (!role) return fail(res, 403, "Accès non autorisé");
-  res.locals.admin = { email, role } satisfies AdminIdentity;
+  const admin = await currentAdmin(req);
+  if (!admin) return fail(res, 401, "Authentification requise");
+  res.locals.admin = admin;
+  next();
+}
+
+/** Tant que le mot de passe temporaire n'est pas remplacé, aucune donnée n'est accessible. */
+export function requireOwnPassword(_req: Request, res: Response, next: NextFunction) {
+  if ((res.locals.admin as AdminIdentity).mustChangePassword) return fail(res, 403, "Changement du mot de passe requis");
   next();
 }
 
@@ -41,11 +33,9 @@ export const allow =
   (_req: Request, res: Response, next: NextFunction) =>
     roles.includes((res.locals.admin as AdminIdentity).role) ? next() : fail(res, 403, "Droits insuffisants");
 
-/** CSRF defence for cookie-authenticated writes: the browser's origin must be ours. */
+/** Protection CSRF (en plus de SameSite=Strict) : l'écriture doit provenir de notre propre origine. */
 export function sameOrigin(req: Request, res: Response, next: NextFunction) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  const origin = req.get("origin");
-  const host = (req.get("x-forwarded-host") ?? req.get("host") ?? "").split(",")[0]!.trim();
-  if (req.get("sec-fetch-site") === "same-origin" || (origin && URL.canParse(origin) && new URL(origin).host === host)) return next();
+  if (req.get("origin") === PUBLIC_URL) return next();
   fail(res, 403, "Origine de la requête refusée");
 }

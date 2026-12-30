@@ -114,6 +114,7 @@ function Header() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => setOpen(null), [location]);
+  const openedY = useRef(0);
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
@@ -121,7 +122,8 @@ function Header() {
       if (Math.abs(y - last) < 8) return;
       const busy = ref.current?.contains(document.activeElement) && document.activeElement?.matches(':focus-visible');
       setHidden(y > last && y > 400 && !busy);
-      if (y > last) setOpen(null);
+      // Un petit défilement (focus ou pointeur sur un lien du menu) ne doit pas refermer le menu.
+      if (Math.abs(y - openedY.current) > 80) setOpen(null);
       last = y;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -129,6 +131,7 @@ function Header() {
   }, []);
   useEffect(() => {
     if (!open) return;
+    openedY.current = window.scrollY;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setOpen(null);
@@ -140,9 +143,15 @@ function Header() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
   }, [open]);
 
+  const hoveredAt = useRef(0);
   const hover = (id: string | null, wait: number) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(id), wait);
+    timer.current = setTimeout(() => { hoveredAt.current = Date.now(); setOpen(id); }, wait);
+  };
+  /** Un clic qui suit de près l'ouverture au survol confirme l'ouverture au lieu de refermer le menu. */
+  const toggle = (id: string) => {
+    clearTimeout(timer.current);
+    setOpen(open === id && Date.now() - hoveredAt.current > 600 ? null : id);
   };
   const active = (g: Group) => (g.id === 'cabinet' ? COMPANY.some((c) => c.href === location) : location === g.href || location.startsWith(`${g.href}/`));
   const current = nav.find((g) => g.id === open && g.entries.length > 0);
@@ -165,7 +174,7 @@ function Header() {
             return g.entries.length === 0 ? (
               <Link key={g.id} href={g.href} className={cls} aria-current={active(g) ? 'page' : undefined} onPointerEnter={(e) => { if (e.pointerType === 'mouse') hover(null, 120); }} data-testid={`link-nav-${g.id}`}>{g.label}{bar}</Link>
             ) : (
-              <button key={g.id} type="button" className={cls} aria-expanded={open === g.id} aria-controls={`mega-${g.id}`} onClick={() => { clearTimeout(timer.current); setOpen(open === g.id ? null : g.id); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse' && open !== g.id) hover(g.id, open ? 60 : 160); }} data-testid={`button-nav-${g.id}`}>
+              <button key={g.id} type="button" className={cls} aria-expanded={open === g.id} aria-controls={`mega-${g.id}`} onClick={() => toggle(g.id)} onPointerEnter={(e) => { if (e.pointerType === 'mouse' && open !== g.id) hover(g.id, open ? 60 : 160); }} data-testid={`button-nav-${g.id}`}>
                 {g.label}<ChevronDown aria-hidden className={cn('size-3.5 transition-transform duration-300', open === g.id && 'rotate-180')} />{bar}
               </button>
             );

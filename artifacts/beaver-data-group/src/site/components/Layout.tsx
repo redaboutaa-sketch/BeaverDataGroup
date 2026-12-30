@@ -43,7 +43,7 @@ function MegaPanel({ group, close }: { group: Group; close: () => void }) {
           <p className="font-display text-xl font-semibold leading-snug tracking-tight">{group.intro}</p>
           <div className="mt-6" onClick={close}><TextLink href={group.href} className="text-electric">{group.all}</TextLink></div>
         </div>
-        <ul className={cn('grid content-start gap-x-8', visual ? 'grid-cols-2 2xl:grid-cols-3' : 'grid-cols-2')}>
+        <ul className={cn('grid content-start gap-x-8', visual ? 'grid-cols-2 2xl:grid-cols-3' : group.entries.length > 6 ? 'grid-cols-3' : 'grid-cols-2')}>
           {group.entries.map((e) => (
             <li key={e.href}>
               <Link href={e.href} onClick={close} onMouseEnter={() => setPreview(e.image)} onFocus={() => setPreview(e.image)} className="group block border-t border-line py-3.5" data-testid={`link-mega-${e.href.replace(/\W+/g, '-')}`}>

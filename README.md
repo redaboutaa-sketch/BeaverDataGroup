@@ -1,6 +1,6 @@
 # Beaver Data Group : site institutionnel et commercial
 
-Production : https://beaverdatagroup.fr (VPS, Docker, Traefik). Site en français : 9 offres, 6 technologies, 8 secteurs, 18 cas d'usage, 12 articles, innovation, diagnostic Data & IA avec rapport PDF, contact, administration.
+Production : https://beaverdatagroup.fr (VPS, Docker, Traefik). Site en français : 9 offres, 9 technologies, 8 secteurs, 18 cas d'usage, 12 articles, innovation, diagnostic Data & IA avec rapport PDF, contact, administration.
 
 | Élément | Emplacement |
 |---|---|

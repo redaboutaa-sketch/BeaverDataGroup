@@ -6,7 +6,7 @@ import { useSeo } from '@/lib/seo';
 import { labelOf, pick, useAllItems, useItems, type Item } from '../lib/content';
 import { Chain, INDUSTRY_CHAIN } from '../components/Chain';
 import { ContentGate } from '../components/content-page';
-import { Cta, CtaBand, FaqBlock, Img, OfferLinks, PageHero, Section, TechList, TextLink, UseCaseLinks, contactFor } from '../components/ui';
+import { Cta, CtaBand, FaqBlock, Img, OfferLinks, PageHero, Section, TechList, TextLink, useTechHref, UseCaseLinks, contactFor } from '../components/ui';
 import { PhotoHero } from './Offers';
 
 const SectorGate = ContentGate<SectorData>;
@@ -87,6 +87,7 @@ export function TechnologiesPage() {
 export function TechnologyPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const { items } = useAllItems();
+  const hrefOf = useTechHref();
   return (
     <TechnologyGate key={slug} type="technology" slug={slug}>
       {(item) => {
@@ -98,7 +99,7 @@ export function TechnologyPage() {
             <PageHero crumbs={[['Technologies', '/technologies'], [item.title]]} title={d.heroTitle || item.title} lede={d.heroLede || item.summary}
               visual={d.components?.length ? (
                 <ul aria-label="Composants" className="relative flex flex-col lg:pl-10">
-                  {d.components.slice(0, 9).map((c, i) => <li key={c} className={cn('border border-navy-3 px-5 py-2.5 font-display font-semibold tracking-tight -mt-px', i === 0 ? 'bg-electric text-[#fdfeff]' : 'bg-navy-2/80 text-frost')} style={{ marginLeft: `${(i % 4) * 5}%`, marginRight: `${(3 - (i % 4)) * 5}%` }}>{c}</li>)}
+                  {d.components.slice(0, 9).map((c, i) => <li key={c} className={cn('border border-navy-3 px-5 py-2.5 font-display font-semibold tracking-tight -mt-px', i === 0 ? 'bg-electric text-[#fdfeff]' : 'bg-navy-2/80 text-frost')} style={{ marginLeft: `${(i % 4) * 5}%`, marginRight: `${(3 - (i % 4)) * 5}%` }}>{hrefOf(c) && c !== item.title ? <Link href={hrefOf(c)!} className="underline decoration-1 underline-offset-4 hover:text-mist">{c}</Link> : c}</li>)}
                 </ul>
               ) : undefined}>
               <Cta href={cta}>Parler de {item.title}</Cta>

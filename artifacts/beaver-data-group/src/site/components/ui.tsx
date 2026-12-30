@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import { Link } from 'wouter';
 import type { Faq as FaqItem } from '@workspace/content';
 import { cn } from '@/lib/utils';
-import { asset, labelOf, type Item } from '../lib/content';
+import { asset, labelOf, useItems, type Item } from '../lib/content';
 
 /** Fades content in on scroll. Only elements still below the fold at mount are ever hidden. */
 export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -198,11 +198,18 @@ export function UseCaseLinks({ items, title }: { items: Item[]; title: string })
   );
 }
 
+/** Page dédiée d'une technologie citée par son nom exact, si elle existe. */
+export function useTechHref() {
+  const { items } = useItems('technology');
+  return (name: string) => { const t = items.find((i) => i.title === name); return t && `/technologies/${t.slug}`; };
+}
+
 export function TechList({ items, className }: { items: string[] | undefined; className?: string }) {
+  const hrefOf = useTechHref();
   if (!items?.length) return null;
   return (
     <ul className={cn('flex flex-wrap gap-x-7 gap-y-3 font-display text-lg font-semibold tracking-tight md:text-xl', className)}>
-      {items.map((t) => <li key={t}>{t}</li>)}
+      {items.map((t) => { const href = hrefOf(t); return <li key={t}>{href ? <Link href={href} className="link-line">{t}</Link> : t}</li>; })}
     </ul>
   );
 }

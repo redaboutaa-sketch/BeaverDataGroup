@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const PAGES = [
-  "/", "/offres", "/offres/strategie-data-ia", "/offres/sap-enterprise-data", "/technologies", "/technologies/databricks", "/secteurs", "/secteurs/industrie",
+  "/", "/offres", "/offres/strategie-data-ia", "/offres/sap-enterprise-data", "/technologies", "/technologies/databricks", "/technologies/sap", "/technologies/sap-datasphere", "/technologies/sap-bw", "/technologies/sap-business-data-cloud", "/secteurs", "/secteurs/industrie",
   "/cas-usage", "/cas-usage/maintenance-predictive", "/innovation", "/innovation/agents-ia", "/notre-fondateur", "/france-maroc", "/partenaires", "/a-propos", "/carrieres",
   "/insights", "/insights/rag-vs-graphrag", "/diagnostic-data-ia", "/contact", "/mentions-legales", "/politique-confidentialite", "/gestion-cookies",
 ];

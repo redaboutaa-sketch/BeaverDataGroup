@@ -9,6 +9,13 @@ test("mega-menu : une offre est accessible au clavier et à la souris", async ({
   await expect(page.locator("h1")).toHaveCount(1);
 });
 
+test("mega-menu Technologies : entièrement visible sur un écran de 1280 × 720", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByTestId("button-nav-technologies").click();
+  await expect(page.locator("#mega-technologies").getByRole("link", { name: /^SAP Business Data Cloud/ })).toBeInViewport({ ratio: 1 });
+});
+
 test("cas d'usage : les filtres réduisent la liste", async ({ page }) => {
   await page.goto("/cas-usage", { waitUntil: "networkidle" });
   const cards = page.locator('main a[href^="/cas-usage/"]');
@@ -17,6 +24,14 @@ test("cas d'usage : les filtres réduisent la liste", async ({ page }) => {
   const select = page.locator("main select").first();
   await select.selectOption({ index: 1 });
   await expect.poll(() => cards.count()).toBeLessThan(all);
+});
+
+test("SAP : l'offre et la page SAP mènent aux pages dédiées", async ({ page }) => {
+  for (const [from, name, to] of [["/technologies/sap", "SAP Datasphere", "sap-datasphere"], ["/offres/sap-enterprise-data", "SAP BW", "sap-bw"], ["/technologies/sap-bw", "SAP Business Data Cloud", "sap-business-data-cloud"]] as const) {
+    await page.goto(from, { waitUntil: "networkidle" });
+    await page.locator("main").getByRole("link", { name, exact: true }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/technologies/${to}$`));
+  }
 });
 
 test("contact : validation, enregistrement et e-mails", async ({ page, request }) => {

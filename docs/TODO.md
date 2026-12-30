@@ -12,6 +12,5 @@
 9. **Replit** : ne pas republier `main` ; arrêter l'ancienne version quand vous le jugerez utile.
 
 ## Technique, facultatif
-- Pages dédiées SAP Datasphere, SAP BW et SAP Business Data Cloud, aujourd'hui traitées dans l'offre SAP, la page technologie SAP et un article.
 - Téléversement d'images dans l'administration ; externalisation des libellés (anglais, arabe).
 - Surveillance externe de `/api/health`.

@@ -94,7 +94,7 @@ app.get('/llms.txt', async (_req, res, next) => {
     const items = await api('/api/content');
     const list = (type) => items.filter((i) => i.type === type).map((i) => `- [${i.title}](${SITE}${PREFIX[type]}${i.slug}): ${i.summary}`).join('\n');
     res.type('text/plain').send(
-      `# Beaver Data Group\n\n> Cabinet de conseil et d'ingénierie Data & IA fondé en 2024 par Reda Boutaa. France et Maroc.\n\n## Offres\n${list('offer')}\n\n## Insights\n${list('article')}\n\n## Cas d'usage (exemples)\n${list('usecase')}\n`,
+      `# Beaver Data Group\n\n> Cabinet de conseil et d'ingénierie Data & IA fondé en 2024 par Reda Boutaa. France et Maroc.\n\n## Offres\n${list('offer')}\n\n## Technologies\n${list('technology')}\n\n## Insights\n${list('article')}\n\n## Cas d'usage (exemples)\n${list('usecase')}\n`,
     );
   } catch (err) { next(err); }
 });

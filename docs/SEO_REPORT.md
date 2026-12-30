@@ -15,7 +15,9 @@ Données structurées : Organization, Service, Person, Article, BreadcrumbList, 
 | consultant databricks · expert azure databricks | `/technologies/databricks` |
 | intégrateur microsoft fabric | `/technologies/microsoft-fabric` |
 | consultant power bi | `/technologies/power-bi` |
-| consultant SAP datasphere · migration SAP BW · intégration SAP databricks | `/offres/sap-enterprise-data` |
+| consultant SAP datasphere | `/technologies/sap-datasphere` |
+| migration SAP BW | `/technologies/sap-bw` |
+| intégration SAP databricks | `/technologies/sap-business-data-cloud` |
 | intelligence artificielle industrielle · conseil industrie 4.0 | `/offres/industrie-4-0` |
 | développement agent IA | `/innovation/agents-ia` |
 | cabinet data engineering | `/offres/data-platforms-engineering` |

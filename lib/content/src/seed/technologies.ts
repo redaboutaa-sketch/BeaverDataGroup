@@ -291,5 +291,163 @@ export const technologies: SeedItem<TechnologyData>[] = [
         { label: "Documentation Databricks Mosaic AI", url: "https://docs.databricks.com/en/generative-ai/" }
       ]
     }
+  },
+  {
+    type: "technology",
+    slug: "sap-datasphere",
+    title: "SAP Datasphere",
+    summary: "Intégrer, fédérer et modéliser les données SAP et non-SAP en conservant leur contexte métier, avec des espaces et des responsabilités clairement définis.",
+    seoTitle: "Consultant SAP Datasphere : conseil et intégration",
+    seoDescription: "Cadrage, architecture et modélisation SAP Datasphere : espaces, fédération ou réplication, modèles analytiques, sécurité et coexistence avec SAP BW.",
+    data: {
+      vendor: "SAP",
+      heroTitle: "Donner aux données SAP un socle analytique qui garde leur sens",
+      heroLede: "SAP Datasphere réunit intégration, fédération, modélisation analytique et catalogue. Sa valeur dépend surtout de deux choix : ce que l’on copie ou non, et qui porte les définitions métier.",
+      overview: [
+        "SAP Datasphere est le service cloud de SAP pour intégrer des données SAP et non-SAP, les modéliser et les mettre à disposition des outils d’analyse. Il fait partie des composants de SAP Business Data Cloud.",
+        "Le travail s’organise en espaces, qui isolent les données, les modèles et les droits d’un domaine et peuvent partager des objets entre eux. Ce découpage engage l’organisation autant que la technique : il fixe qui publie, qui consomme et qui répond d’une définition.",
+        "BDG intervient sur le cadrage, l’architecture, la modélisation et la reprise de l’existant, y compris lorsque la conclusion est de conserver SAP BW pour une partie du périmètre ou de confier certains traitements à une autre plateforme."
+      ],
+      capabilities: [
+        { title: "Organisation des espaces", text: "Découper les espaces par domaine et par responsabilité, puis définir les règles de partage, les rôles et les conventions de nommage." },
+        { title: "Fédération ou réplication", text: "Décider, source par source, entre l’accès à distance et la copie, selon la fraîcheur attendue, les volumes, la charge sur le système source et le coût." },
+        { title: "Modèles analytiques", text: "Construire des modèles qui portent mesures, dimensions, hiérarchies, devises et variables, réutilisables dans SAP Analytics Cloud." },
+        { title: "Sécurité des données", text: "Traduire les règles d’accès par ligne et par périmètre, et vérifier leur cohérence avec les autorisations du système source." },
+        { title: "Reprise depuis SAP BW", text: "Trier les objets à reprendre, à refondre ou à retirer, et organiser la coexistence pendant la transition." },
+        { title: "Exploitation", text: "Mettre en place la planification et la surveillance des flux, la gestion des versions entre environnements et le suivi des capacités consommées." }
+      ],
+      components: ["SAP Datasphere", "Espaces", "Data Builder", "Flux de réplication", "Flux de transformation", "Modèles analytiques", "Catalogue", "SAP Analytics Cloud", "SAP Business Data Cloud"],
+      whenToUse: [
+        "Lorsque la majorité des données analytiques vient de SAP et que leur contexte métier doit être conservé.",
+        "Lorsque SAP Analytics Cloud est l’outil de restitution principal ou visé.",
+        "Lorsqu’une sortie progressive de SAP BW est étudiée, domaine par domaine.",
+        "À comparer avec une autre plateforme lorsque les données non-SAP, la science des données ou les traitements très volumineux dominent."
+      ],
+      approach: [
+        { title: "Partir des décisions", text: "Choisir un domaine et quelques indicateurs prioritaires, avec leurs responsables, plutôt qu’un inventaire technique complet." },
+        { title: "Vérifier les accès", text: "Contrôler les versions sources, les interfaces d’extraction disponibles, la connectivité et les droits d’utilisation prévus au contrat." },
+        { title: "Construire un premier domaine", text: "Livrer un modèle de bout en bout, de la source au tableau de bord, avec réconciliation des chiffres par le métier." },
+        { title: "Étendre avec des règles communes", text: "Généraliser les conventions d’espaces, de modélisation et de sécurité une fois éprouvées sur ce premier domaine." }
+      ],
+      relatedOffers: ["sap-enterprise-data", "business-intelligence", "data-governance"],
+      relatedUseCases: ["migration-sap-bw-datasphere-databricks", "detection-anomalies-financieres", "controle-qualite-donnees"],
+      faq: [
+        { q: "SAP Datasphere remplace-t-il SAP BW ?", a: "Pas automatiquement. Il peut reprendre tout ou partie des usages d’un entrepôt BW, mais les règles de transformation, les historiques et les autorisations doivent être analysés. Une coexistence est souvent à prévoir pendant la transition." },
+        { q: "Faut-il fédérer ou répliquer les données ?", a: "La fédération évite une copie mais dépend de la disponibilité et des performances de la source. La réplication stabilise les temps de réponse au prix d’un stockage et de flux à exploiter. Le choix se fait source par source." },
+        { q: "Quelle différence entre SAP Datasphere et SAP Business Data Cloud ?", a: "SAP Datasphere est un service d’intégration et de modélisation des données. SAP Business Data Cloud est une offre plus large, dont Datasphere est l’un des composants aux côtés notamment de SAP Analytics Cloud." },
+        { q: "Peut-on utiliser Power BI avec SAP Datasphere ?", a: "Oui, l’étude est possible, mais le mode de connexion, la reprise des mesures et l’application des droits doivent être vérifiés pour votre configuration. Certaines définitions peuvent devoir être recréées côté Power BI." },
+        { q: "Combien de temps dure un projet SAP Datasphere ?", a: "Cela dépend du nombre de sources, de la complexité des règles et de la disponibilité des métiers pour valider les chiffres. Un premier domaine limité permet d’établir une estimation fondée sur votre contexte." }
+      ],
+      sources: [
+        { label: "SAP Learning : les composants de SAP Business Data Cloud, dont Datasphere", url: "https://learning.sap.com/courses/positioning-sap-business-data-cloud-1/explaining-the-key-components-and-capabilities-of-sap-business-data-cloud" },
+        { label: "SAP Learning : les flux de réplication dans SAP Datasphere", url: "https://learning.sap.com/courses/exploring-sap-datasphere-1/working-with-replication-flows_f38ca7cf-56b7-43a0-a8ae-62da2e0613b2" },
+        { label: "Portail d’aide SAP", url: "https://help.sap.com/" }
+      ]
+    }
+  },
+  {
+    type: "technology",
+    slug: "sap-bw",
+    title: "SAP BW",
+    summary: "Évaluer, maintenir ou faire évoluer un entrepôt SAP BW ou BW/4HANA, en préservant les règles métier et en tenant compte des échéances de maintenance.",
+    seoTitle: "Migration SAP BW et BW/4HANA : options et méthode",
+    seoDescription: "SAP BW 7.5 : maintenance standard jusqu’à fin 2027. Comparez BW/4HANA, Datasphere, Business Data Cloud et Databricks selon votre existant.",
+    data: {
+      vendor: "SAP",
+      heroTitle: "Décider de l’avenir de SAP BW avant que l’échéance ne décide pour vous",
+      heroLede: "Un entrepôt SAP BW concentre souvent des années de règles de gestion. La question n’est pas seulement de savoir où aller, mais ce qui mérite d’être emporté.",
+      overview: [
+        "SAP a annoncé une maintenance de SAP BW 7.5 jusqu’à la fin de 2027, avec une maintenance étendue possible jusqu’en 2030. SAP BW/4HANA suit l’alignement de SAP S/4HANA, avec une maintenance annoncée jusqu’en 2040 au moins. Les conditions applicables à votre système se vérifient auprès de SAP et dans votre contrat.",
+        "La fin de la maintenance standard n’arrête pas un système et n’impose pas une cible. Elle fixe un calendrier : inventaire, choix d’architecture, budget et migration demandent du temps, surtout lorsque les règles sont peu documentées.",
+        "BDG aide à comparer les trajectoires sans parti pris de destination, puis à conduire la transition par domaines, avec une réconciliation des chiffres validée par les métiers."
+      ],
+      capabilities: [
+        { title: "Audit de l’existant", text: "Recenser flux, objets, requêtes, chaînes de traitement et développements spécifiques, puis mesurer leur usage réel." },
+        { title: "Tri du patrimoine", text: "Distinguer ce qui doit être conservé, simplifié, refondu ou arrêté, avec un responsable métier pour chaque domaine." },
+        { title: "Comparaison des trajectoires", text: "Mettre en regard BW/4HANA, SAP Datasphere, SAP Business Data Cloud et une plateforme non-SAP selon le coût, le risque et les compétences." },
+        { title: "Extraction et règles", text: "Documenter extracteurs, transformations et code ABAP afin que les règles de gestion survivent au changement d’outil." },
+        { title: "Réconciliation", text: "Définir les jeux de comparaison, les tolérances et les validations avant toute bascule." },
+        { title: "Continuité de service", text: "Maintenir la plateforme en place pendant la transition et planifier l’arrêt des composants devenus inutiles." }
+      ],
+      components: ["SAP BW", "SAP BW 7.5", "SAP BW/4HANA", "SAP HANA", "Requêtes BEx", "Extracteurs et ODP", "Chaînes de processus", "SAP Datasphere", "SAP Business Data Cloud"],
+      whenToUse: [
+        "Conserver et stabiliser BW lorsque la plateforme répond aux besoins et que le calendrier de maintenance le permet.",
+        "Évoluer vers BW/4HANA lorsque le patrimoine est important, les compétences BW présentes et l’évolution fonctionnelle limitée.",
+        "Reconstruire par domaines dans SAP Datasphere lorsque les modèles doivent être simplifiés et que l’écosystème SAP reste central.",
+        "Étudier Databricks ou Microsoft Fabric lorsque les données non-SAP, l’IA ou l’ingénierie de données dominent les besoins futurs."
+      ],
+      approach: [
+        { title: "Mesurer l’usage", text: "Identifier les requêtes et flux réellement consultés avant de discuter d’architecture : le périmètre à migrer en dépend." },
+        { title: "Choisir par domaine", text: "Retenir une trajectoire pour chaque domaine, avec ses critères, ses dépendances et son responsable." },
+        { title: "Prouver sur un pilote", text: "Reprendre un domaine complet, de l’extraction au rapport, pour mesurer l’effort réel et les écarts de chiffres." },
+        { title: "Basculer puis arrêter", text: "Faire cohabiter les deux plateformes le temps des validations, puis retirer ce qui n’est plus utilisé." }
+      ],
+      relatedOffers: ["sap-enterprise-data", "data-platforms-engineering", "managed-services"],
+      relatedUseCases: ["migration-sap-bw-datasphere-databricks", "migration-businessobjects-power-bi", "controle-qualite-donnees"],
+      faq: [
+        { q: "Quand s’arrête la maintenance de SAP BW 7.5 ?", a: "SAP indique une maintenance jusqu’à la fin de 2027, puis une maintenance étendue possible jusqu’en 2030. L’éligibilité et les conditions dépendent de votre contrat : faites-les confirmer par SAP." },
+        { q: "Faut-il passer à SAP BW/4HANA avant d’aller dans le cloud ?", a: "Pas nécessairement. BW/4HANA est une option parmi d’autres. Une étape intermédiaire se justifie si elle réduit le risque ou le coût total, pas par principe." },
+        { q: "Peut-on migrer SAP BW vers Databricks ?", a: "C’est possible à étudier, mais il s’agit surtout d’une refonte : les règles portées par BW sont à reconstruire et à réconcilier. Les droits d’extraction des données SAP doivent être vérifiés au préalable." },
+        { q: "Que deviennent les requêtes BEx et les rapports existants ?", a: "Ils sont triés selon leur usage. Les rapports utiles sont reconstruits sur le nouveau modèle ; les autres sont archivés ou supprimés avec l’accord de leurs utilisateurs." },
+        { q: "Par quoi commencer une migration SAP BW ?", a: "Par un inventaire des usages et des dépendances. Il révèle les objets inutilisés, les règles non documentées et les domaines à traiter en premier." }
+      ],
+      sources: [
+        { label: "SAP : stratégie de maintenance de SAP NetWeaver, SAP BW et SAP BW/4HANA", url: "https://pages.community.sap.com/topics/abap/netweaver-maintenance-strategy" },
+        { label: "Portail d’aide SAP", url: "https://help.sap.com/" }
+      ]
+    }
+  },
+  {
+    type: "technology",
+    slug: "sap-business-data-cloud",
+    title: "SAP Business Data Cloud",
+    summary: "Comprendre SAP Business Data Cloud (SAP BDC), évaluer sa place dans votre architecture et préparer un premier usage à partir de produits de données SAP.",
+    seoTitle: "SAP Business Data Cloud (BDC) : conseil et intégration",
+    seoDescription: "SAP BDC réunit Datasphere, SAP Analytics Cloud, SAP Databricks et SAP BW. Évaluez son intérêt, ses prérequis et son intégration à votre existant.",
+    data: {
+      vendor: "SAP",
+      heroTitle: "SAP Business Data Cloud : juger l’offre sur vos usages",
+      heroLede: "SAP BDC rassemble plusieurs services de données et d’analyse SAP dans une offre managée. Avant de s’engager, il faut savoir lesquels vous serviront et ce que vous possédez déjà.",
+      overview: [
+        "SAP Business Data Cloud est une offre SaaS entièrement gérée par SAP. Elle réunit SAP Datasphere, SAP Analytics Cloud, SAP HANA Cloud et SAP BW, avec SAP Databricks parmi ses composants et SAP Snowflake en extension.",
+        "Son principe central est le produit de données : un jeu de données prêt à l’emploi, décrit, gouverné et porteur de son contexte métier. BDC Connect permet de partager ces produits avec d’autres plateformes, sans duplication, en s’appuyant sur des standards ouverts comme Delta Sharing.",
+        "L’offre évolue vite. BDG aide à distinguer ce qui est disponible, ce qui est annoncé et ce qui répond à un besoin réel, puis à comparer cette voie avec les plateformes déjà en place."
+      ],
+      capabilities: [
+        { title: "Étude d’opportunité", text: "Relier vos cas d’usage aux composants de l’offre et signaler ceux qui feraient double emploi avec vos plateformes." },
+        { title: "Architecture cible", text: "Définir le rôle de Datasphere, SAP Analytics Cloud, Databricks et BW, ainsi que les frontières avec les plateformes non-SAP." },
+        { title: "Produits de données", text: "Évaluer les produits fournis par SAP et concevoir ceux qui sont propres à votre entreprise, avec responsable et règles d’usage." },
+        { title: "Partage avec Databricks", text: "Étudier l’échange de données entre SAP et une plateforme Databricks, et vérifier prérequis, sécurité et droits." },
+        { title: "Trajectoire depuis SAP BW", text: "Examiner la place d’un entrepôt BW existant dans l’offre et les étapes d’une modernisation progressive." },
+        { title: "Coûts et capacités", text: "Préparer les hypothèses de consommation et les questions contractuelles à poser à SAP avant l’engagement." }
+      ],
+      components: ["SAP Business Data Cloud", "SAP Datasphere", "SAP Analytics Cloud", "SAP Databricks", "SAP HANA Cloud", "SAP BW", "Produits de données", "BDC Connect", "SAP Snowflake"],
+      whenToUse: [
+        "Lorsque plusieurs services analytiques SAP sont déjà utilisés ou envisagés ensemble.",
+        "Lorsque des équipes de science des données ont besoin de données SAP avec leur contexte métier.",
+        "Lorsqu’une modernisation de SAP BW doit s’inscrire dans une architecture plus large.",
+        "À différer lorsque le besoin se limite à quelques tableaux de bord ou qu’aucun usage prioritaire n’est identifié."
+      ],
+      approach: [
+        { title: "Clarifier les usages", text: "Retenir deux ou trois décisions à améliorer et les données SAP et non-SAP qu’elles demandent." },
+        { title: "Confronter à l’existant", text: "Recenser licences, plateformes et compétences, puis repérer les recouvrements et les manques." },
+        { title: "Vérifier la disponibilité", text: "Contrôler avec SAP les fonctions, régions, versions sources et conditions commerciales nécessaires à votre scénario." },
+        { title: "Tester à petite échelle", text: "Valider un produit de données et un usage complet avant de décider d’un déploiement plus large." }
+      ],
+      relatedOffers: ["sap-enterprise-data", "strategie-data-ia", "data-platforms-engineering"],
+      relatedUseCases: ["migration-sap-bw-datasphere-databricks", "prevision-demande", "detection-anomalies-financieres"],
+      faq: [
+        { q: "Qu’est-ce que SAP Business Data Cloud (BDC) ?", a: "C’est une offre SaaS managée par SAP qui unifie et gouverne les données de l’entreprise. Elle réunit notamment SAP Datasphere, SAP Analytics Cloud, SAP HANA Cloud, SAP Databricks et SAP BW." },
+        { q: "Quelle différence entre SAP Databricks et Databricks ?", a: "SAP Databricks est un composant de SAP Business Data Cloud. Une plateforme Databricks déjà en place est souscrite séparément ; BDC Connect vise à partager des données entre SAP et des plateformes tierces. Les fonctions exactes de chaque option sont à vérifier avant de choisir." },
+        { q: "Qu’est-ce qu’un produit de données SAP ?", a: "Un jeu de données organisé et réutilisable, accompagné de ses métadonnées, de son contexte métier et de ses règles de gouvernance. Il évite que chaque projet réinterprète les tables sources." },
+        { q: "SAP BDC est-il nécessaire pour utiliser l’IA sur des données SAP ?", a: "Non. D’autres architectures sont possibles. SAP BDC peut simplifier l’accès à des données SAP contextualisées, ce qui se compare aux solutions existantes, à leur coût et aux droits d’usage." },
+        { q: "BDG est-il partenaire officiel de SAP ?", a: "Cette page ne revendique aucun partenariat officiel. SAP fait partie des environnements technologiques sur lesquels le cabinet intervient." }
+      ],
+      sources: [
+        { label: "SAP Learning : composants de SAP Business Data Cloud", url: "https://learning.sap.com/courses/positioning-sap-business-data-cloud-1/explaining-the-key-components-and-capabilities-of-sap-business-data-cloud" },
+        { label: "SAP Learning : capacités et bénéfices de SAP Business Data Cloud", url: "https://learning.sap.com/courses/positioning-sap-business-data-cloud-1/describing-the-key-capabilities-and-benefits-of-sap-business-data-cloud" },
+        { label: "SAP Business Data Cloud", url: "https://www.sap.com/products/data-cloud.html" }
+      ]
+    }
   }
 ];

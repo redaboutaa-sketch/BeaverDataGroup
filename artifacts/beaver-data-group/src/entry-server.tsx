@@ -69,7 +69,7 @@ export async function render(path: string, api: <T>(p: string) => Promise<T | nu
   if (route && item) queryClient.setQueryData(getGetContentQueryKey(route.type, route.slug), item);
   if (questions) queryClient.setQueryData(getGetDiagnosticQuestionsQueryKey(), questions);
 
-  const isPrivate = /^\/(admin|sign-in|sign-up)(\/|$)/.test(path);
+  const isPrivate = /^\/(admin(\/.*)?|connexion|mot-de-passe-oublie|reinitialisation)$/.test(path);
   const known = isPrivate || Boolean(STATIC_SEO[path]) || Boolean(item && pathFor(item.type, item.slug) === path);
   const seo = item
     ? { title: item.seoTitle || `${item.title} | ${SITE_NAME}`, description: item.seoDescription || item.summary }

@@ -2192,7 +2192,75 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getAddAdminUserMutationOptions(options), queryClient);
     }
 
-export const getRemoveAdminUserUrl = (id: number,) => {
+export const getResetAdminUserPasswordUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/reset-password`
+}
+
+export const resetAdminUserPassword = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminUser> => {
+
+  return customFetch<AdminUser>(getResetAdminUserPasswordUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetAdminUserPasswordMutationKey = () => ['resetAdminUserPassword'] as const;
+
+export const getResetAdminUserPasswordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetAdminUserPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetAdminUserPassword>>, ResetAdminUserPasswordMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  resetAdminUserPassword(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetAdminUserPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
+
+    export type ResetAdminUserPasswordMutationError = ErrorType<unknown>
+    export type ResetAdminUserPasswordMutationVariables = {id: string}
+
+    export const useResetAdminUserPassword = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetAdminUserPassword>>,
+        TError,
+        ResetAdminUserPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetAdminUserPasswordMutationOptions(options), queryClient);
+    }
+
+export const getRemoveAdminUserUrl = (id: string,) => {
 
 
 
@@ -2200,7 +2268,7 @@ export const getRemoveAdminUserUrl = (id: number,) => {
   return `/api/admin/users/${id}`
 }
 
-export const removeAdminUser = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const removeAdminUser = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
   return customFetch<void>(getRemoveAdminUserUrl(id),
   {
@@ -2247,7 +2315,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof removeAdminUser>>>
 
     export type RemoveAdminUserMutationError = ErrorType<unknown>
-    export type RemoveAdminUserMutationVariables = {id: number}
+    export type RemoveAdminUserMutationVariables = {id: string}
 
     export const useRemoveAdminUser = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAdminUser>>, TError,RemoveAdminUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

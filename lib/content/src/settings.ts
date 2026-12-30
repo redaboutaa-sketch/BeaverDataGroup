@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   ],
   legal: {
     companyName: '', legalForm: '', capital: '', siren: '', siret: '', vatNumber: '',
-    headOffice: '', publicationDirector: '', publicationContact: '', hostingProvider: '', hostingAddress: '',
+    headOffice: '', publicationDirector: '', publicationContact: '', hostingProvider: 'Hostinger International Ltd.', hostingAddress: '61 Lordou Vironos Street, 6023 Larnaca, Chypre',
   },
   retentionMonths: 36,
 };

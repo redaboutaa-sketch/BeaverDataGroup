@@ -7,8 +7,12 @@
  */
 
 export interface AdminUser {
-  id: number;
+  id: string;
   email: string;
   role: string;
+  twoFactorEnabled: boolean;
+  mustChangePassword: boolean;
+  /** Renvoyé une seule fois */
+  temporaryPassword?: string;
   createdAt: Date;
 }

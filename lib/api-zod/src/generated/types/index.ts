@@ -7,6 +7,7 @@
  */
 
 export * from './adminMe';
+export * from './adminMeRole';
 export * from './adminSettings';
 export * from './adminStats';
 export * from './adminUser';

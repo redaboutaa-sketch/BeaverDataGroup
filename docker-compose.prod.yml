@@ -1,0 +1,26 @@
+# Exposition publique par le Traefik partagé (entrypoint websecure, résolveur letsencrypt). Seul le service web y est relié.
+# HTTP vers HTTPS est déjà assuré par l'entrypoint « web » de Traefik.
+networks:
+  edge:
+    external: true
+    name: traefik-public
+
+services:
+  beaverdatagroup-web:
+    networks: [app, edge]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.services.beaverdatagroup.loadbalancer.server.port: "3000"
+      traefik.http.routers.beaverdatagroup.rule: Host(`beaverdatagroup.fr`)
+      traefik.http.routers.beaverdatagroup.entrypoints: websecure
+      traefik.http.routers.beaverdatagroup.tls.certresolver: letsencrypt
+      traefik.http.routers.beaverdatagroup.service: beaverdatagroup
+      traefik.http.routers.beaverdatagroup-www.rule: Host(`www.beaverdatagroup.fr`)
+      traefik.http.routers.beaverdatagroup-www.entrypoints: websecure
+      traefik.http.routers.beaverdatagroup-www.tls.certresolver: letsencrypt
+      traefik.http.routers.beaverdatagroup-www.service: beaverdatagroup
+      traefik.http.routers.beaverdatagroup-www.middlewares: beaverdatagroup-www
+      traefik.http.middlewares.beaverdatagroup-www.redirectregex.regex: ^https?://www\.beaverdatagroup\.fr/(.*)
+      traefik.http.middlewares.beaverdatagroup-www.redirectregex.replacement: https://beaverdatagroup.fr/$${1}
+      traefik.http.middlewares.beaverdatagroup-www.redirectregex.permanent: "true"

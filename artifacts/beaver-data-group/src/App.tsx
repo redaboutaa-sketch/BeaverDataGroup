@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import PublicSite from '@/site/PublicSite';
 
-// Clerk and the back-office are only downloaded on /admin and /sign-in.
+// The back-office is only downloaded on its own routes.
 const AdminApp = lazy(() => import('@/admin/AdminApp'));
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
@@ -30,8 +30,9 @@ export default function App({ queryClient, ssrPath }: { queryClient: QueryClient
           <RoutedErrorBoundary>
             <Switch>
               <Route path="/admin/*?" component={Admin} />
-              <Route path="/sign-in/*?" component={Admin} />
-              <Route path="/sign-up/*?" component={Admin} />
+              <Route path="/connexion" component={Admin} />
+              <Route path="/mot-de-passe-oublie" component={Admin} />
+              <Route path="/reinitialisation" component={Admin} />
               <Route component={PublicSite} />
             </Switch>
           </RoutedErrorBoundary>

@@ -1,18 +1,21 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, ilike, lt, ne, or, type SQL } from "drizzle-orm";
-import { adminUsersTable, auditLogTable, contentItemsTable, db, diagnosticsTable, leadEventsTable, leadNotesTable, leadsTable } from "@workspace/db";
+import { and, asc, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { auditLogTable, authUsersTable, contentItemsTable, db, diagnosticsTable, leadEventsTable, leadNotesTable, leadsTable } from "@workspace/db";
 import {
   AddAdminUserBody, AddLeadNoteBody, AddLeadNoteParams, CreateContentBody, DeleteContentParams, DeleteLeadParams,
-  GetAdminContentParams, GetLeadParams, ListAdminContentQueryParams, ListLeadsQueryParams, RemoveAdminUserParams,
+  GetAdminContentParams, GetLeadParams, ListAdminContentQueryParams, ListLeadsQueryParams, RemoveAdminUserParams, ResetAdminUserPasswordParams,
   UpdateContentBody, UpdateContentParams, UpdateLeadBody, UpdateLeadParams, UpdateSettingsBody,
 } from "@workspace/api-zod";
 import { CONTENT_TYPES } from "@workspace/content";
-import { allow, requireAdmin, sameOrigin, type AdminIdentity } from "../middlewares/adminAuth";
+import { allow, requireAdmin, requireOwnPassword, sameOrigin, type AdminIdentity } from "../middlewares/adminAuth";
 import { toCsv } from "../lib/csv";
 import { fail, parse } from "../lib/http";
-import { smtpConfig, verifySmtp } from "../lib/mail";
+import { sendMail, smtpConfig, verifySmtp } from "../lib/mail";
+import { accountCreatedEmail } from "../lib/mail-templates";
+import { temporaryPassword } from "../lib/password";
+import { createUser, findUser, isRole, listUsers, normalizeEmail, resetPassword } from "../lib/users";
 import { validateContent, validateSettings } from "../lib/validate";
-import { audit, findContent, getSettings, saveState } from "../lib/store";
+import { audit, findContent, getSettings, notificationRecipient, saveState } from "../lib/store";
 
 const router: IRouter = Router();
 router.use(sameOrigin, requireAdmin);
@@ -20,19 +23,10 @@ router.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); 
 
 const me = (res: { locals: Record<string, unknown> }) => res.locals.admin as AdminIdentity;
 const STATUSES = ["nouveau", "a_qualifier", "qualifie", "rdv_planifie", "proposition_envoyee", "gagne", "perdu", "archive"];
-const sales = allow("admin", "sales");
-const editor = allow("admin", "editor");
-const owner = allow("admin");
-
-/** Retention is applied lazily, when the prospect data is consulted. Won deals are kept. */
-async function purgeExpired() {
-  const { retentionMonths } = await getSettings();
-  if (!retentionMonths) return;
-  const limit = new Date();
-  limit.setMonth(limit.getMonth() - retentionMonths);
-  const removed = await db.delete(leadsTable).where(and(lt(leadsTable.updatedAt, limit), ne(leadsTable.status, "gagne"))).returning({ id: leadsTable.id });
-  if (removed.length) await audit("système", "purge_conservation", `${removed.length} prospect(s)`);
-}
+const sales = allow("super_admin", "admin");
+const editor = allow("super_admin", "admin", "editor");
+const manager = allow("super_admin", "admin");
+const owner = allow("super_admin");
 
 function leadFilters(q: { search?: string; status?: string; source?: string; sector?: string; expertise?: string }) {
   const where: (SQL | undefined)[] = [];
@@ -47,10 +41,14 @@ function leadFilters(q: { search?: string; status?: string; source?: string; sec
   return and(...where);
 }
 
-router.get("/me", (_req, res) => { res.json(me(res)); });
+// Seule route accessible avant le remplacement du mot de passe temporaire.
+router.get("/me", (_req, res) => {
+  const { email, role, mustChangePassword, twoFactorEnabled } = me(res);
+  res.json({ email, role, mustChangePassword, twoFactorEnabled });
+});
+router.use(requireOwnPassword);
 
 router.get("/stats", async (_req, res) => {
-  await purgeExpired();
   const isEditor = me(res).role === "editor";
   const leads = await db.select().from(leadsTable);
   const diagnostics = await db.select({ id: diagnosticsTable.id }).from(diagnosticsTable);
@@ -92,7 +90,6 @@ const withScore = async (lead: typeof leadsTable.$inferSelect) => {
 router.get("/leads", sales, async (req, res) => {
   const q = parse(res, ListLeadsQueryParams, req.query);
   if (!q) return;
-  await purgeExpired();
   res.json(await db.select().from(leadsTable).where(leadFilters(q)).orderBy(desc(leadsTable.createdAt)));
 });
 
@@ -119,7 +116,7 @@ router.patch("/leads/:id", sales, async (req, res) => {
   res.json(await withScore(lead));
 });
 
-router.delete("/leads/:id", owner, async (req, res) => {
+router.delete("/leads/:id", manager, async (req, res) => {
   const p = parse(res, DeleteLeadParams, req.params);
   if (!p) return;
   const [lead] = await db.delete(leadsTable).where(eq(leadsTable.id, p.id)).returning();
@@ -192,14 +189,14 @@ const settingsPayload = async () => {
   return {
     settings,
     smtpConfigured: Boolean(smtpConfig()),
-    emailFrom: smtpConfig()?.from ?? "",
-    notificationRecipient: process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || settings.contactEmail,
+    emailFrom: smtpConfig()?.from.address ?? "",
+    notificationRecipient: await notificationRecipient(),
   };
 };
 
-router.get("/settings", owner, async (_req, res) => { res.json(await settingsPayload()); });
+router.get("/settings", manager, async (_req, res) => { res.json(await settingsPayload()); });
 
-router.put("/settings", owner, async (req, res) => {
+router.put("/settings", manager, async (req, res) => {
   const body = parse(res, UpdateSettingsBody, req.body);
   if (!body) return;
   const problem = validateSettings(body);
@@ -209,29 +206,54 @@ router.put("/settings", owner, async (req, res) => {
   res.json(await settingsPayload());
 });
 
-router.post("/smtp-test", owner, async (_req, res) => {
+router.post("/smtp-test", manager, async (_req, res) => {
   await audit(me(res).email, "test_smtp");
   res.json(await verifySmtp());
 });
 
-router.get("/users", owner, async (_req, res) => { res.json(await db.select().from(adminUsersTable).orderBy(asc(adminUsersTable.email))); });
+router.get("/users", owner, async (_req, res) => { res.json(await listUsers()); });
 
+/** Crée un compte (mot de passe temporaire renvoyé une seule fois) ou change le rôle d'un compte existant. */
 router.post("/users", owner, async (req, res) => {
   const body = parse(res, AddAdminUserBody, req.body);
   if (!body) return;
-  const email = body.email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !["admin", "sales", "editor"].includes(body.role)) return fail(res, 400, "Adresse ou rôle invalide");
-  const [user] = await db.insert(adminUsersTable).values({ email, role: body.role }).onConflictDoUpdate({ target: adminUsersTable.email, set: { role: body.role } }).returning();
-  await audit(me(res).email, "attribution_role", `${email} (${body.role})`);
-  res.status(201).json(user);
+  const email = normalizeEmail(body.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !isRole(body.role)) return fail(res, 400, "Adresse ou rôle invalide");
+  const existing = await findUser(email);
+  let secret: string | undefined;
+  if (existing) {
+    if (existing.id === me(res).id) return fail(res, 409, "Vous ne pouvez pas modifier votre propre rôle");
+    await db.update(authUsersTable).set({ role: body.role, updatedAt: new Date() }).where(eq(authUsersTable.id, existing.id));
+  } else {
+    secret = temporaryPassword();
+    await createUser(email, body.role, secret);
+    void sendMail(email, accountCreatedEmail());
+  }
+  await audit(me(res).email, existing ? "modification_role" : "creation_compte", `${email} (${body.role})`);
+  const user = (await listUsers()).find((u) => u.email === email);
+  res.status(201).json({ ...user, ...(secret ? { temporaryPassword: secret } : {}) });
+});
+
+router.post("/users/:id/reset-password", owner, async (req, res) => {
+  const p = parse(res, ResetAdminUserPasswordParams, req.params);
+  if (!p) return;
+  if (p.id === me(res).id) return fail(res, 409, "Modifiez votre propre mot de passe depuis Mon compte");
+  const user = (await listUsers()).find((u) => u.id === p.id);
+  if (!user) return fail(res, 404, "Utilisateur introuvable");
+  const secret = temporaryPassword();
+  await resetPassword(user.id, secret);
+  await audit(me(res).email, "reinitialisation_mot_de_passe", user.email);
+  res.json({ ...user, mustChangePassword: true, temporaryPassword: secret });
 });
 
 router.delete("/users/:id", owner, async (req, res) => {
   const p = parse(res, RemoveAdminUserParams, req.params);
   if (!p) return;
-  const [user] = await db.delete(adminUsersTable).where(eq(adminUsersTable.id, p.id)).returning();
+  // Un super_admin ne peut pas se supprimer : il en reste donc toujours au moins un.
+  if (p.id === me(res).id) return fail(res, 409, "Vous ne pouvez pas supprimer votre propre compte");
+  const [user] = await db.delete(authUsersTable).where(eq(authUsersTable.id, p.id)).returning({ email: authUsersTable.email });
   if (!user) return fail(res, 404, "Utilisateur introuvable");
-  await audit(me(res).email, "retrait_role", user.email);
+  await audit(me(res).email, "suppression_compte", user.email);
   res.status(204).end();
 });
 

@@ -1,7 +1,9 @@
-@layer theme, base, clerk, components, utilities;
+@layer theme, base, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@clerk/themes/shadcn.css';
+/* Composants shadcn non utilisés : leurs classes alourdissaient la feuille de style. */
+@source not './components/ui';
+@source './components/ui/{toast,toaster,tooltip}.tsx';
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

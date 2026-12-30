@@ -234,7 +234,9 @@ export const CreateLeadResponse = zod.object({
 
 export const GetAdminMeResponse = zod.object({
   "email": zod.string(),
-  "role": zod.string()
+  "role": zod.enum(['super_admin', 'admin', 'editor']),
+  "mustChangePassword": zod.boolean(),
+  "twoFactorEnabled": zod.boolean()
 })
 
 
@@ -668,9 +670,12 @@ export const TestSmtpResponse = zod.object({
 
 
 export const ListAdminUsersResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.string(),
   "email": zod.string(),
   "role": zod.string(),
+  "twoFactorEnabled": zod.boolean(),
+  "mustChangePassword": zod.boolean(),
+  "temporaryPassword": zod.string().optional().describe('Renvoyé une seule fois'),
   "createdAt": zod.coerce.date()
 })
 export const ListAdminUsersResponse = zod.array(ListAdminUsersResponseItem)
@@ -688,15 +693,41 @@ export const AddAdminUserBody = zod.object({
 })
 
 export const AddAdminUserResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.string(),
   "email": zod.string(),
   "role": zod.string(),
+  "twoFactorEnabled": zod.boolean(),
+  "mustChangePassword": zod.boolean(),
+  "temporaryPassword": zod.string().optional().describe('Renvoyé une seule fois'),
   "createdAt": zod.coerce.date()
 })
 
 
+export const resetAdminUserPasswordPathIdMax = 64;
+
+
+
+export const ResetAdminUserPasswordParams = zod.object({
+  "id": zod.coerce.string().max(resetAdminUserPasswordPathIdMax)
+})
+
+export const ResetAdminUserPasswordResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "role": zod.string(),
+  "twoFactorEnabled": zod.boolean(),
+  "mustChangePassword": zod.boolean(),
+  "temporaryPassword": zod.string().optional().describe('Renvoyé une seule fois'),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const removeAdminUserPathIdMax = 64;
+
+
+
 export const RemoveAdminUserParams = zod.object({
-  "id": zod.coerce.number().int()
+  "id": zod.coerce.string().max(removeAdminUserPathIdMax)
 })
 
 export const RemoveAdminUserResponse = zod.void()

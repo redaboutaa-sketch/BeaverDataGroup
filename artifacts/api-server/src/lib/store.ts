@@ -9,6 +9,9 @@ export async function getSettings(): Promise<SiteSettings> {
   return { ...DEFAULT_SETTINGS, ...saved, legal: { ...DEFAULT_SETTINGS.legal, ...saved.legal } };
 }
 
+/** Destinataire des notifications internes. */
+export const notificationRecipient = async () => process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || (await getSettings()).contactEmail;
+
 export async function saveState(key: string, value: unknown) {
   await db.insert(appStateTable).values({ key, value }).onConflictDoUpdate({ target: appStateTable.key, set: { value, updatedAt: new Date() } });
 }

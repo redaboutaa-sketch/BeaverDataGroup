@@ -1,3 +1,4 @@
+import { buffer } from "node:stream/consumers";
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -7,9 +8,10 @@ import {
 } from "@workspace/api-zod";
 import { publicQuestions, score } from "../lib/diagnostic";
 import { fail, parse } from "../lib/http";
-import { sendMail } from "../lib/mail";
+import { MAIL_STATUS_LABEL, sendMail } from "../lib/mail";
+import { diagnosticEmail, leadReceiptEmail, newDiagnosticLeadEmail, newLeadEmail } from "../lib/mail-templates";
 import { diagnosticPdf } from "../lib/report";
-import { findContent, getSettings } from "../lib/store";
+import { findContent, getSettings, notificationRecipient } from "../lib/store";
 
 const router: IRouter = Router();
 const limiter = (limit: number) =>
@@ -96,13 +98,14 @@ router.post("/diagnostic/report", limiter(5), async (req, res) => {
       })
       .returning();
     await db.insert(leadEventsTable).values({ leadId: lead!.id, author: "Site web", description: "Rapport de diagnostic demandé" });
-    const settings = await getSettings();
-    emailSent = await sendMail(
-      email,
-      "Votre diagnostic de maturité Data & IA",
-      `Bonjour ${body.firstName.trim()},\n\nVotre score : ${diagnostic.score}/100.\nVotre rapport : https://beaverdatagroup.fr${reportUrl}\n\nBeaver Data Group`,
-    );
-    await sendMail(process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || settings.contactEmail, "Nouveau prospect (diagnostic)", `Un rapport de diagnostic a été demandé. Voir la fiche n°${lead!.id} dans l'administration.`);
+    const result = score(diagnostic.id, diagnostic.answers);
+    const pdf = await buffer(diagnosticPdf(result, diagnostic.createdAt));
+    const [report, notification] = await Promise.all([
+      sendMail(email, diagnosticEmail(result.score, result.level, reportUrl), { attachments: [{ filename: "diagnostic-data-ia-bdg.pdf", content: pdf, contentType: "application/pdf" }] }),
+      sendMail(await notificationRecipient(), newDiagnosticLeadEmail({ id: lead!.id, company: lead!.company, score: result.score })),
+    ]);
+    emailSent = report === "sent";
+    await db.insert(leadEventsTable).values({ leadId: lead!.id, author: "Site web", description: `Rapport par e-mail : ${MAIL_STATUS_LABEL[report]} ; notification interne : ${MAIL_STATUS_LABEL[notification]}` });
   }
   res.status(201).json({ reportUrl, emailSent });
 });
@@ -137,20 +140,13 @@ router.post("/leads", limiter(5), async (req, res) => {
     .returning();
   await db.insert(leadEventsTable).values({ leadId: lead!.id, author: "Site web", description: "Demande reçue via le formulaire de contact" });
 
-  const settings = await getSettings();
-  const contact = process.env.CONTACT_EMAIL || settings.contactEmail;
-  await sendMail(
-    process.env.ADMIN_EMAIL || contact,
-    `Nouvelle demande : ${lead!.company}`,
-    `${lead!.firstName} ${lead!.lastName} (${email}), ${lead!.company}\nExpertise : ${lead!.expertise || "-"}\nBudget : ${lead!.budget || "-"}\n\n${lead!.message}\n\nFiche n°${lead!.id} dans l'administration.`,
-    email,
-  );
-  const emailSent = await sendMail(
-    email,
-    "Nous avons bien reçu votre demande",
-    `Bonjour ${lead!.firstName},\n\nNous avons bien reçu votre demande concernant ${lead!.expertise || "votre projet"} pour ${lead!.company}. Nous reviendrons vers vous.\n\nBeaver Data Group\nData. Intelligence. Impact.`,
-    contact || undefined,
-  );
+  const recipient = await notificationRecipient();
+  const [receipt, notification] = await Promise.all([
+    sendMail(email, leadReceiptEmail(), { replyTo: process.env.CONTACT_EMAIL || recipient || undefined }),
+    sendMail(recipient, newLeadEmail(lead!), { replyTo: email }),
+  ]);
+  const emailSent = receipt === "sent";
+  await db.insert(leadEventsTable).values({ leadId: lead!.id, author: "Site web", description: `Accusé de réception : ${MAIL_STATUS_LABEL[receipt]} ; notification interne : ${MAIL_STATUS_LABEL[notification]}` });
   res.status(201).json({ ok: true, duplicate: false, emailSent });
 });
 

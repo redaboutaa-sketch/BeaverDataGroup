@@ -21,7 +21,9 @@ async function api(p) {
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+
+// Sonde du conteneur : ne dépend ni de l'API ni de la base.
+app.get('/healthz', (_req, res) => res.type('text/plain').send('ok'));
 
 app.use((req, res, next) => {
   const host = req.headers['x-forwarded-host']?.toString().split(',')[0] ?? req.headers.host ?? '';
@@ -31,17 +33,16 @@ app.use((req, res, next) => {
     'Strict-Transport-Security': 'max-age=31536000',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
     'X-Frame-Options': 'SAMEORIGIN',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self' https://*.clerk.accounts.dev https://challenges.cloudflare.com",
+      "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.clerk.accounts.dev https://clerk-telemetry.com",
-      "frame-src https://challenges.cloudflare.com",
-      "worker-src 'self' blob:",
+      "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -53,12 +54,21 @@ app.use((req, res, next) => {
   next();
 });
 
-// Used by self-hosted deployments (docker-compose); on Replit the platform routes /api itself.
-if (process.env.PROXY_API === 'true') app.use(createProxyMiddleware({ target: API, pathFilter: '/api', xfwd: true }));
+// L'API n'est pas exposée : seul ce serveur la joint, sur le réseau Docker interne.
+app.use(createProxyMiddleware({
+  target: API, pathFilter: '/api', xfwd: true, proxyTimeout: 30_000,
+  on: {
+    error: (err, _req, res) => {
+      console.error(JSON.stringify({ level: 'error', msg: 'api_proxy', error: err.code ?? err.message }));
+      if ('writeHead' in res && !res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Service momentanément indisponible' }));
+    },
+  },
+}));
 app.use(compression());
 
 app.get('/robots.txt', (_req, res) => {
-  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /sign-in\nDisallow: /sign-up\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /connexion\nDisallow: /mot-de-passe-oublie\nDisallow: /reinitialisation\n\nSitemap: ${SITE}/sitemap.xml\n`);
 });
 
 const PREFIX = { offer: '/offres/', technology: '/technologies/', sector: '/secteurs/', usecase: '/cas-usage/', article: '/insights/', innovation: '/innovation/', page: '/' };
@@ -92,6 +102,8 @@ app.get('/llms.txt', async (_req, res, next) => {
 app.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
 app.use(express.static(root, { index: false, maxAge: '7d' }));
 
+app.get('/sign-in', (_req, res) => res.redirect(301, '/connexion'));
+
 app.get('/{*splat}', async (req, res) => {
   if (req.path.length > 1 && req.path.endsWith('/')) return res.redirect(301, req.path.replace(/\/+$/, '') + req.originalUrl.slice(req.path.length));
   const inject = (head, html, state) =>
@@ -104,8 +116,8 @@ app.get('/{*splat}', async (req, res) => {
     res.status(page.status).set('Cache-Control', 'no-cache').type('html').send(inject(page.head, page.html, page.state));
   } catch (err) {
     console.error(JSON.stringify({ level: 'error', msg: 'ssr_failed', path: req.path, error: String(err?.message ?? err) }));
-    // Fall back to client-side rendering.
-    res.status(200).type('html').send(inject('<title>Beaver Data Group</title>', '', ''));
+    // Rendu côté navigateur en secours ; 503 pour qu'aucun moteur n'indexe une page vide.
+    res.status(503).set({ 'Retry-After': '60', 'Cache-Control': 'no-store' }).type('html').send(inject('<title>Beaver Data Group</title>', '', ''));
   }
 });
 
@@ -114,4 +126,9 @@ app.use((err, _req, res, _next) => {
   res.status(err.status === 404 ? 404 : 500).type('text/plain').send(err.status === 404 ? 'Introuvable' : 'Erreur interne du serveur');
 });
 
-app.listen(PORT, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', msg: 'web_listening', port: PORT })));
+const server = app.listen(PORT, '0.0.0.0', () => console.log(JSON.stringify({ level: 'info', msg: 'web_listening', port: PORT })));
+
+process.once('SIGTERM', () => {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 8000).unref();
+});

@@ -1,0 +1,13 @@
+[Unit]
+Description=Essai de restauration isolé Beaver Data Group
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/beaverdatagroup/scripts/restore.sh --test
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=900
+SyslogIdentifier=beaverdatagroup-restore-test

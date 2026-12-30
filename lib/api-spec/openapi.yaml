@@ -308,11 +308,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminUser' }
+  /admin/users/{id}/reset-password:
+    post:
+      operationId: resetAdminUserPassword
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
   /admin/users/{id}:
     delete:
       operationId: removeAdminUser
       parameters:
-        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 64 } }
       responses:
         '204':
           description: OK
@@ -543,10 +554,12 @@ components:
         emailSent: { type: boolean }
     AdminMe:
       type: object
-      required: [email, role]
+      required: [email, role, mustChangePassword, twoFactorEnabled]
       properties:
         email: { type: string }
-        role: { type: string }
+        role: { type: string, enum: [super_admin, admin, editor] }
+        mustChangePassword: { type: boolean }
+        twoFactorEnabled: { type: boolean }
     CountBucket:
       type: object
       required: [label, count]
@@ -632,11 +645,14 @@ components:
         body: { type: string, maxLength: 4000 }
     AdminUser:
       type: object
-      required: [id, email, role, createdAt]
+      required: [id, email, role, createdAt, twoFactorEnabled, mustChangePassword]
       properties:
-        id: { type: integer }
+        id: { type: string }
         email: { type: string }
         role: { type: string }
+        twoFactorEnabled: { type: boolean }
+        mustChangePassword: { type: boolean }
+        temporaryPassword: { type: string, description: Renvoyé une seule fois, à la création ou à la réinitialisation. }
         createdAt: { type: string, format: date-time }
     AdminUserInput:
       type: object

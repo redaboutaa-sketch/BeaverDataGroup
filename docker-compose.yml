@@ -1,45 +1,114 @@
-services:
-  db:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: bdg
-      POSTGRES_USER: bdg
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bdg"]
-      interval: 5s
-      retries: 10
+# Beaver Data Group : services communs. Toujours passer par scripts/compose.sh, qui ajoute
+# docker-compose.prod.yml (Traefik) ou docker-compose.test.yml (pile de validation locale).
+# Services préfixés : « db », « api » ou « web » croiseraient les alias d'autres applications sur traefik-public.
+name: ${BDG_STACK:-beaverdatagroup}
 
-  migrate:
-    build: { context: ., target: build, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
-    command: pnpm --filter @workspace/db run push
-    environment:
-      DATABASE_URL: postgres://bdg:${POSTGRES_PASSWORD}@db:5432/bdg
-    depends_on:
-      db: { condition: service_healthy }
+x-base: &base
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
 
-  api:
-    build: { context: ., target: api, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgres://bdg:${POSTGRES_PASSWORD}@db:5432/bdg
-    depends_on:
-      migrate: { condition: service_completed_successfully }
+x-node: &node
+  <<: *base
+  read_only: true
+  tmpfs: ["/tmp:size=32m"]
+  cap_drop: [ALL]
+  init: true
 
-  web:
-    build: { context: ., target: web, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
-    restart: unless-stopped
-    depends_on: [api]
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.bdg.rule=Host(`beaverdatagroup.fr`) || Host(`www.beaverdatagroup.fr`)
-      - traefik.http.routers.bdg.entrypoints=websecure
-      - traefik.http.routers.bdg.tls.certresolver=letsencrypt
-      - traefik.http.services.bdg.loadbalancer.server.port=3000
+x-db-url: &db-url postgres://beaverdatagroup:${POSTGRES_PASSWORD:?}@beaverdatagroup-db:5432/beaverdatagroup
+
+networks:
+  data: # base de données, sans accès à Internet
+    name: ${BDG_STACK:-beaverdatagroup}-data
+    internal: true
+    ipam: { config: [{ subnet: "${BDG_SUBNET_DATA:-10.248.210.0/28}" }] }
+  app: # web vers api, et sortie SMTP de l'api
+    name: ${BDG_STACK:-beaverdatagroup}-app
+    ipam: { config: [{ subnet: "${BDG_SUBNET_APP:-10.248.210.16/28}" }] }
 
 volumes:
-  pgdata:
+  db-data: { name: "${BDG_STACK:-beaverdatagroup}_db-data" }
+
+services:
+  beaverdatagroup-db:
+    <<: *base
+    image: postgres:17.10-alpine
+    container_name: ${BDG_STACK:-beaverdatagroup}-db
+    networks: [data]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    environment:
+      POSTGRES_DB: beaverdatagroup
+      POSTGRES_USER: beaverdatagroup
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    shm_size: 64m
+    mem_limit: 384m
+    cpus: 1.0
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "beaverdatagroup", "-d", "beaverdatagroup", "-h", "127.0.0.1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+      start_interval: 2s
+
+  beaverdatagroup-migrate:
+    <<: *node
+    image: beaverdatagroup/api:${BDG_TAG:?}
+    container_name: ${BDG_STACK:-beaverdatagroup}-migrate
+    restart: "no"
+    command: ["node", "dist/migrate.mjs"]
+    networks: [data]
+    depends_on: { beaverdatagroup-db: { condition: service_healthy } }
+    environment: { DATABASE_URL: *db-url }
+    mem_limit: 256m
+
+  beaverdatagroup-api:
+    <<: *node
+    image: beaverdatagroup/api:${BDG_TAG:?}
+    container_name: ${BDG_STACK:-beaverdatagroup}-api
+    networks: [data, app]
+    depends_on:
+      beaverdatagroup-db: { condition: service_healthy }
+      beaverdatagroup-migrate: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: *db-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      PUBLIC_URL: ${PUBLIC_URL:-https://beaverdatagroup.fr}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 200
+    healthcheck: &node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  beaverdatagroup-web:
+    <<: *node
+    image: beaverdatagroup/web:${BDG_TAG:?}
+    container_name: ${BDG_STACK:-beaverdatagroup}-web
+    networks: [app]
+    depends_on: { beaverdatagroup-api: { condition: service_healthy } }
+    environment:
+      NODE_OPTIONS: --max-old-space-size=256
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 200
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]

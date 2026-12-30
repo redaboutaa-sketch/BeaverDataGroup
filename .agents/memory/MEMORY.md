@@ -1,0 +1,1 @@
+- [JSX generics break dev preview](jsx-generics-cartographer.md) — no type args on JSX tags; typecheck passes but Vite dev fails

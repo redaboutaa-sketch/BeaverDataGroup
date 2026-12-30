@@ -1,0 +1,37 @@
+kind = "web"
+previewPath = "/"
+title = "Beaver Data Group"
+description = "Site institutionnel et commercial en français de Beaver Data Group, cabinet de conseil et d'ingénierie Data & IA : offres, secteurs, cas d'usage, insights, diagnostic de maturité, contact et espace d'administration."
+version = "1.0.0"
+id = "artifacts/beaver-data-group"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23447
+
+[services.development]
+run = "pnpm --filter @workspace/beaver-data-group run dev"
+
+[services.production]
+
+[services.production.build]
+args = ["pnpm", "--filter", "@workspace/beaver-data-group", "run", "build"]
+
+[services.production.build.env]
+NODE_ENV = "production"
+
+[services.production.run]
+args = ["node", "artifacts/beaver-data-group/server/index.mjs"]
+
+[services.production.run.env]
+PORT = "23447"
+NODE_ENV = "production"
+
+[services.production.health.startup]
+path = "/robots.txt"
+
+[services.env]
+PORT = "23447"
+BASE_PATH = "/"

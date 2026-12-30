@@ -1,0 +1,655 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /content:
+    get:
+      operationId: listContent
+      parameters:
+        - { name: type, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ContentSummary' } }
+  /content/{type}/{slug}:
+    get:
+      operationId: getContent
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string } }
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+  /site:
+    get:
+      operationId: getSite
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteInfo' }
+  /diagnostic/questions:
+    get:
+      operationId: getDiagnosticQuestions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DiagnosticQuestion' } }
+  /diagnostic/score:
+    post:
+      operationId: scoreDiagnostic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticAnswers'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosticResult' }
+  /diagnostic/report:
+    post:
+      operationId: requestDiagnosticReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportReceipt' }
+  /leads:
+    post:
+      operationId: createLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeadReceipt' }
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMe' }
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminStats' }
+  /admin/leads:
+    get:
+      operationId: listLeads
+      parameters:
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: source, in: query, required: false, schema: { type: string } }
+        - { name: sector, in: query, required: false, schema: { type: string } }
+        - { name: expertise, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Lead' } }
+  /admin/leads/{id}:
+    get:
+      operationId: getLead
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeadDetail' }
+    patch:
+      operationId: updateLead
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lead' }
+    delete:
+      operationId: deleteLead
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204':
+          description: OK
+  /admin/leads/{id}/notes:
+    post:
+      operationId: addLeadNote
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeadNote' }
+  /admin/content:
+    get:
+      operationId: listAdminContent
+      parameters:
+        - { name: type, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ContentItem' } }
+    post:
+      operationId: createContent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+  /admin/content/{id}:
+    get:
+      operationId: getAdminContent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+    put:
+      operationId: updateContent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+    delete:
+      operationId: deleteContent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204':
+          description: OK
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSettings' }
+    put:
+      operationId: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSettings' }
+  /admin/smtp-test:
+    post:
+      operationId: testSmtp
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmtpTestResult' }
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+    post:
+      operationId: addAdminUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+  /admin/users/{id}:
+    delete:
+      operationId: removeAdminUser
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204':
+          description: OK
+  /admin/audit:
+    get:
+      operationId: listAudit
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ContentSummary:
+      type: object
+      required: [id, type, slug, title, summary, meta, position, updatedAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        meta: { type: object, additionalProperties: true }
+        position: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    ContentItem:
+      type: object
+      required: [id, type, slug, title, summary, status, data, seoTitle, seoDescription, position, updatedAt]
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        status: { type: string }
+        data: { type: object, additionalProperties: true }
+        seoTitle: { type: string }
+        seoDescription: { type: string }
+        position: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    ContentInput:
+      type: object
+      required: [type, slug, title, summary, status, data, seoTitle, seoDescription, position]
+      properties:
+        type: { type: string, maxLength: 30 }
+        slug: { type: string, maxLength: 120 }
+        title: { type: string, maxLength: 200 }
+        summary: { type: string, maxLength: 1000 }
+        status: { type: string, maxLength: 20 }
+        data: { type: object, additionalProperties: true }
+        seoTitle: { type: string, maxLength: 200 }
+        seoDescription: { type: string, maxLength: 400 }
+        position: { type: integer }
+    KeyFigure:
+      type: object
+      required: [value, prefix, suffix, label]
+      properties:
+        value: { type: number }
+        prefix: { type: string }
+        suffix: { type: string }
+        label: { type: string }
+    LegalInfo:
+      type: object
+      required: [companyName, legalForm, capital, siren, siret, vatNumber, headOffice, publicationDirector, publicationContact, hostingProvider, hostingAddress]
+      properties:
+        companyName: { type: string }
+        legalForm: { type: string }
+        capital: { type: string }
+        siren: { type: string }
+        siret: { type: string }
+        vatNumber: { type: string }
+        headOffice: { type: string }
+        publicationDirector: { type: string }
+        publicationContact: { type: string }
+        hostingProvider: { type: string }
+        hostingAddress: { type: string }
+    SiteInfo:
+      type: object
+      required: [contactEmail, phone, address, linkedinUrl, bookingUrl, founderPhotoUrl, keyFigures, legal, retentionMonths]
+      properties:
+        contactEmail: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        linkedinUrl: { type: string }
+        bookingUrl: { type: string }
+        founderPhotoUrl: { type: string }
+        keyFigures: { type: array, items: { $ref: '#/components/schemas/KeyFigure' } }
+        legal: { $ref: '#/components/schemas/LegalInfo' }
+        retentionMonths: { type: integer }
+    SettingsInput:
+      type: object
+      required: [contactEmail, phone, address, linkedinUrl, bookingUrl, founderPhotoUrl, keyFigures, legal, retentionMonths]
+      properties:
+        contactEmail: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        linkedinUrl: { type: string }
+        bookingUrl: { type: string }
+        founderPhotoUrl: { type: string }
+        keyFigures: { type: array, items: { $ref: '#/components/schemas/KeyFigure' } }
+        legal: { $ref: '#/components/schemas/LegalInfo' }
+        retentionMonths: { type: integer }
+    AdminSettings:
+      type: object
+      required: [settings, smtpConfigured, emailFrom, notificationRecipient]
+      properties:
+        settings: { $ref: '#/components/schemas/SiteInfo' }
+        smtpConfigured: { type: boolean }
+        emailFrom: { type: string }
+        notificationRecipient: { type: string }
+    SmtpTestResult:
+      type: object
+      required: [ok, message]
+      properties:
+        ok: { type: boolean }
+        message: { type: string }
+    DiagnosticOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: integer }
+        label: { type: string }
+    DiagnosticQuestion:
+      type: object
+      required: [id, dimension, text, options]
+      properties:
+        id: { type: string }
+        dimension: { type: string }
+        text: { type: string }
+        options: { type: array, items: { $ref: '#/components/schemas/DiagnosticOption' } }
+    DiagnosticAnswer:
+      type: object
+      required: [questionId, value]
+      properties:
+        questionId: { type: string }
+        value: { type: integer }
+    DiagnosticAnswers:
+      type: object
+      required: [answers]
+      properties:
+        answers: { type: array, items: { $ref: '#/components/schemas/DiagnosticAnswer' } }
+    DimensionScore:
+      type: object
+      required: [dimension, score]
+      properties:
+        dimension: { type: string }
+        score: { type: integer }
+    Recommendation:
+      type: object
+      required: [dimension, title, text, offerSlug]
+      properties:
+        dimension: { type: string }
+        title: { type: string }
+        text: { type: string }
+        offerSlug: { type: string }
+    DiagnosticResult:
+      type: object
+      required: [id, score, level, levelDescription, dimensions, recommendations, recommendedOffers, method]
+      properties:
+        id: { type: string }
+        score: { type: integer }
+        level: { type: string }
+        levelDescription: { type: string }
+        dimensions: { type: array, items: { $ref: '#/components/schemas/DimensionScore' } }
+        recommendations: { type: array, items: { $ref: '#/components/schemas/Recommendation' } }
+        recommendedOffers: { type: array, items: { type: string } }
+        method: { type: string }
+    ReportRequest:
+      type: object
+      required: [diagnosticId, firstName, lastName, email, company, commercialConsent]
+      properties:
+        diagnosticId: { type: string }
+        firstName: { type: string, maxLength: 80 }
+        lastName: { type: string, maxLength: 80 }
+        email: { type: string, maxLength: 200 }
+        company: { type: string, maxLength: 160 }
+        jobTitle: { type: string, maxLength: 120 }
+        commercialConsent: { type: boolean }
+        website: { type: string, maxLength: 200 }
+    ReportReceipt:
+      type: object
+      required: [reportUrl, emailSent]
+      properties:
+        reportUrl: { type: string }
+        emailSent: { type: boolean }
+    LeadInput:
+      type: object
+      required: [firstName, lastName, email, company, message, commercialConsent, privacyAcknowledged]
+      properties:
+        firstName: { type: string, maxLength: 80 }
+        lastName: { type: string, maxLength: 80 }
+        email: { type: string, maxLength: 200 }
+        company: { type: string, maxLength: 160 }
+        phone: { type: string, maxLength: 40 }
+        jobTitle: { type: string, maxLength: 120 }
+        sector: { type: string, maxLength: 80 }
+        companySize: { type: string, maxLength: 60 }
+        country: { type: string, maxLength: 80 }
+        subject: { type: string, maxLength: 160 }
+        expertise: { type: string, maxLength: 120 }
+        budget: { type: string, maxLength: 60 }
+        timeline: { type: string, maxLength: 80 }
+        message: { type: string, maxLength: 5000 }
+        commercialConsent: { type: boolean }
+        privacyAcknowledged: { type: boolean }
+        website: { type: string, maxLength: 200 }
+        formStartedAt: { type: number }
+        sourcePage: { type: string, maxLength: 300 }
+        utmSource: { type: string, maxLength: 120 }
+        utmMedium: { type: string, maxLength: 120 }
+        utmCampaign: { type: string, maxLength: 120 }
+        utmTerm: { type: string, maxLength: 120 }
+        utmContent: { type: string, maxLength: 120 }
+    LeadReceipt:
+      type: object
+      required: [ok, duplicate, emailSent]
+      properties:
+        ok: { type: boolean }
+        duplicate: { type: boolean }
+        emailSent: { type: boolean }
+    AdminMe:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string }
+        role: { type: string }
+    CountBucket:
+      type: object
+      required: [label, count]
+      properties:
+        label: { type: string }
+        count: { type: integer }
+    AdminStats:
+      type: object
+      required: [totalLeads, totalDiagnostics, newLeads, byExpertise, bySector, bySource, byStatus, overTime]
+      properties:
+        totalLeads: { type: integer }
+        totalDiagnostics: { type: integer }
+        newLeads: { type: integer }
+        byExpertise: { type: array, items: { $ref: '#/components/schemas/CountBucket' } }
+        bySector: { type: array, items: { $ref: '#/components/schemas/CountBucket' } }
+        bySource: { type: array, items: { $ref: '#/components/schemas/CountBucket' } }
+        byStatus: { type: array, items: { $ref: '#/components/schemas/CountBucket' } }
+        overTime: { type: array, items: { $ref: '#/components/schemas/CountBucket' } }
+        wonRate: { type: number }
+        diagnosticConversionRate: { type: number }
+    Lead:
+      type: object
+      required: [id, createdAt, updatedAt, kind, firstName, lastName, email, company, phone, jobTitle, sector, companySize, country, subject, expertise, budget, timeline, message, commercialConsent, status, owner, sourcePage, utmSource, utmMedium, utmCampaign]
+      properties:
+        id: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        kind: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string }
+        company: { type: string }
+        phone: { type: string }
+        jobTitle: { type: string }
+        sector: { type: string }
+        companySize: { type: string }
+        country: { type: string }
+        subject: { type: string }
+        expertise: { type: string }
+        budget: { type: string }
+        timeline: { type: string }
+        message: { type: string }
+        commercialConsent: { type: boolean }
+        status: { type: string }
+        owner: { type: string }
+        sourcePage: { type: string }
+        utmSource: { type: string }
+        utmMedium: { type: string }
+        utmCampaign: { type: string }
+        diagnosticScore: { type: integer }
+    LeadNote:
+      type: object
+      required: [id, createdAt, author, body]
+      properties:
+        id: { type: integer }
+        createdAt: { type: string, format: date-time }
+        author: { type: string }
+        body: { type: string }
+    LeadEvent:
+      type: object
+      required: [id, createdAt, author, description]
+      properties:
+        id: { type: integer }
+        createdAt: { type: string, format: date-time }
+        author: { type: string }
+        description: { type: string }
+    LeadDetail:
+      type: object
+      required: [lead, notes, history]
+      properties:
+        lead: { $ref: '#/components/schemas/Lead' }
+        notes: { type: array, items: { $ref: '#/components/schemas/LeadNote' } }
+        history: { type: array, items: { $ref: '#/components/schemas/LeadEvent' } }
+    LeadUpdate:
+      type: object
+      properties:
+        status: { type: string, maxLength: 40 }
+        owner: { type: string, maxLength: 200 }
+    NoteInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, maxLength: 4000 }
+    AdminUser:
+      type: object
+      required: [id, email, role, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        role: { type: string }
+        createdAt: { type: string, format: date-time }
+    AdminUserInput:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, maxLength: 200 }
+        role: { type: string, maxLength: 20 }
+    AuditEntry:
+      type: object
+      required: [id, createdAt, actor, action, target]
+      properties:
+        id: { type: integer }
+        createdAt: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        target: { type: string }

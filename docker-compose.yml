@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bdg
+      POSTGRES_USER: bdg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bdg"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: build, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
+    command: pnpm --filter @workspace/db run push
+    environment:
+      DATABASE_URL: postgres://bdg:${POSTGRES_PASSWORD}@db:5432/bdg
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., target: api, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://bdg:${POSTGRES_PASSWORD}@db:5432/bdg
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., target: web, args: { VITE_CLERK_PUBLISHABLE_KEY: "${CLERK_PUBLISHABLE_KEY}" } }
+    restart: unless-stopped
+    depends_on: [api]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.bdg.rule=Host(`beaverdatagroup.fr`) || Host(`www.beaverdatagroup.fr`)
+      - traefik.http.routers.bdg.entrypoints=websecure
+      - traefik.http.routers.bdg.tls.certresolver=letsencrypt
+      - traefik.http.services.bdg.loadbalancer.server.port=3000
+
+volumes:
+  pgdata:

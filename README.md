@@ -1,30 +1,27 @@
 # Beaver Data Group : site institutionnel et commercial
 
-Site en français : offres, technologies, secteurs, 18 exemples de cas d'usage, 12 articles, innovation, diagnostic Data & IA, contact et administration.
+Production : https://beaverdatagroup.fr (VPS, Docker, Traefik). Site en français : 9 offres, 6 technologies, 8 secteurs, 18 cas d'usage, 12 articles, innovation, diagnostic Data & IA avec rapport PDF, contact, administration.
 
-## Architecture
-| Élément | Emplacement | Rôle |
-|---|---|---|
-| Site (React, Vite, Tailwind) | `artifacts/beaver-data-group` | Pages publiques et `/admin` |
-| Serveur web de production | `artifacts/beaver-data-group/server` | Rendu serveur, sitemap, robots, llms.txt, redirections, en-têtes de sécurité |
-| API (Express) | `artifacts/api-server` (`/api`) | Contenus, prospects, diagnostic, PDF, e-mails, administration |
-| Base (PostgreSQL, Drizzle) | `lib/db` | Schéma |
-| Contenus initiaux et types | `lib/content` | Insérés une seule fois ; ensuite administrables |
-| Contrat d'API | `lib/api-spec/openapi.yaml` | Génère les clients typés |
+| Élément | Emplacement |
+|---|---|
+| Site React/Vite/Tailwind et `/admin` | `artifacts/beaver-data-group` |
+| Serveur web (rendu serveur, sitemap, robots, llms.txt, en-têtes) | `artifacts/beaver-data-group/server` |
+| API Express (contenus, prospects, diagnostic, PDF, e-mails, comptes) | `artifacts/api-server` |
+| Schéma et migrations PostgreSQL (Drizzle) | `lib/db` |
+| Contenus initiaux | `lib/content` |
+| Contrat OpenAPI, dont sont générés les clients | `lib/api-spec` |
+| Exploitation | `scripts`, `deploy/systemd`, `docker-compose*.yml` |
 
-Next.js (suggéré au cahier des charges) a été remplacé par React/Vite + Express avec rendu serveur.
-
-## Installation (Node 24, pnpm, PostgreSQL)
+## Développer
+Node 24, pnpm (version fixée par `packageManager`), PostgreSQL 17.
 ```
-pnpm install
-pnpm --filter @workspace/db run push          # DATABASE_URL requis, base de développement
-pnpm --filter @workspace/api-server run dev   # PORT requis
-pnpm --filter @workspace/beaver-data-group run dev   # PORT et BASE_PATH requis
+corepack enable && pnpm install
+export DATABASE_URL=postgres://… BETTER_AUTH_SECRET=$(openssl rand -hex 32) PUBLIC_URL=http://localhost:5173
+pnpm --filter @workspace/api-server run build && node artifacts/api-server/dist/migrate.mjs
+PORT=8080 pnpm --filter @workspace/api-server run start
+pnpm --filter @workspace/beaver-data-group run dev
 ```
-Sur Replit, les services se lancent automatiquement.
+Contrôles : `pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run test:e2e` (pile de validation, voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
-## Contrôles
-`pnpm run typecheck`, `pnpm run lint`, `pnpm test`, `pnpm run test:e2e` (voir TEST_REPORT.md).
-
-## Multilingue
-La table des contenus porte une colonne `locale`. Les libellés d'interface sont encore écrits en français dans le code : ajouter l'anglais ou l'arabe (RTL) demandera de les externaliser. Aucun sélecteur de langue n'est affiché.
+## Documentation
+[Architecture](docs/ARCHITECTURE.md) · [Déploiement](docs/DEPLOYMENT.md) · [Sécurité](docs/SECURITY.md) · [Sauvegardes](docs/BACKUP_RESTORE.md) · [Administration](docs/ADMIN_GUIDE.md) · [SEO](docs/SEO_REPORT.md) · [Recette](docs/PRODUCTION_REPORT.md) · [À faire](docs/TODO.md)
